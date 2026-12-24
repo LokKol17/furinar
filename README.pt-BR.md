@@ -35,9 +35,10 @@ A paleta — azul-marinho, ciano e dourado (ou azul-bebê e branco pérola no te
 
 ### Reprodução
 - MP3, WAV, FLAC, OGG/Vorbis e M4A
+- Opus (`.opus`), pelo `ffmpeg` do sistema. Sem ele, esses arquivos ficam fora da lista
 - Vídeos como faixas: MP4/MOV/M4V tocam direto; MKV/WebM/AVI precisam do `ffmpeg` no PATH. A janela normal toca só o áudio; no modo imersivo o próprio vídeo vira o fundo, em sincronia com a música
 - **Gapless** sempre, e **crossfade** opcional de 3, 6 ou 10 s — faixas seguidas do mesmo álbum emendam sem crossfade, para não estragar disco ao vivo
-- **ReplayGain**: usa o ganho gravado nas tags para todas as faixas tocarem no mesmo volume
+- **ReplayGain**: usa o ganho gravado nas tags para todas as faixas tocarem no mesmo volume. Em arquivos Opus lê o `R128_TRACK_GAIN`, a tag própria do formato
 - Loop (desligado / faixa / lista) e dois shuffles: **inteligente** (cada faixa uma vez antes de repetir) e **aleatório**; "anterior" no shuffle volta ao que tocou de verdade
 - Fila **"a seguir"** que mostra exatamente o que vai tocar, inclusive no shuffle
 - **Temporizador de sono** (15/30/60 min ou fim da faixa), baixando o volume aos poucos
@@ -155,7 +156,7 @@ Tela de informações da faixa (`I`):
 ## 🚀 Instalação
 
 ### Windows
-1. Baixe o `furinar-windows-x86_64-setup.exe` na página de [Releases](https://github.com/LokKol17/furinar/releases) e execute. Ele instala só para o seu usuário (sem pedir administrador), coloca o Furinar no menu Iniciar e no **Abrir com** de arquivos de áudio e vídeo, e aparece em **Configurações → Aplicativos** para desinstalar. Marque **Baixar o FFmpeg** (~115 MB) se quiser MKV/WebM/AVI e o vídeo no modo imersivo.
+1. Baixe o `furinar-windows-x86_64-setup.exe` na página de [Releases](https://github.com/LokKol17/furinar/releases) e execute. Ele instala só para o seu usuário (sem pedir administrador), coloca o Furinar no menu Iniciar e no **Abrir com** de arquivos de áudio e vídeo, e aparece em **Configurações → Aplicativos** para desinstalar. Marque **Baixar o FFmpeg** (~115 MB) se quiser Opus, MKV/WebM/AVI e o vídeo no modo imersivo.
 2. Abra o Furinar: na primeira vez ele já mostra a sua pasta **Músicas** (com as subpastas). **Abrir pasta** adiciona outras.
 3. O Furinar lembra tudo da próxima vez, e avisa quando sai versão nova (a atualização é um clique).
 

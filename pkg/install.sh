@@ -205,8 +205,8 @@ Exec="$BIN_DIR/furinar" %F
 Icon=furinar
 Terminal=false
 Categories=AudioVideo;Audio;Music;Player;
-MimeType=audio/mpeg;audio/flac;audio/x-flac;audio/ogg;audio/x-vorbis+ogg;audio/wav;audio/x-wav;audio/mp4;audio/x-m4a;audio/webm;video/mp4;video/quicktime;video/x-m4v;video/x-matroska;video/webm;video/x-msvideo;
-Keywords=music;player;audio;mp3;flac;ogg;
+MimeType=audio/mpeg;audio/flac;audio/x-flac;audio/ogg;audio/x-vorbis+ogg;audio/x-opus+ogg;audio/opus;audio/wav;audio/x-wav;audio/mp4;audio/x-m4a;audio/webm;video/mp4;video/quicktime;video/x-m4v;video/x-matroska;video/webm;video/x-msvideo;
+Keywords=music;player;audio;mp3;flac;ogg;opus;
 StartupWMClass=furinar
 DESKTOP
 
@@ -226,7 +226,7 @@ DESKTOP
     ffmpeg_hint
 }
 
-# MKV/WebM/AVI and the track video in the immersive mode need ffmpeg. Only a
+# Opus, MKV/WebM/AVI and the track video in the immersive mode need ffmpeg. Only a
 # hint: through "curl | bash" there is no terminal to ask
 ffmpeg_hint() {
     command -v ffmpeg &>/dev/null && command -v ffprobe &>/dev/null && return 0
@@ -237,7 +237,7 @@ ffmpeg_hint() {
         fedora) cmd="sudo dnf install ffmpeg-free" ;;
         suse) cmd="sudo zypper install ffmpeg" ;;
     esac
-    warn "Optional: install ffmpeg for MKV/WebM/AVI and the video in the immersive mode${cmd:+: $cmd}"
+    warn "Optional: install ffmpeg for Opus, MKV/WebM/AVI and the video in the immersive mode${cmd:+: $cmd}"
 }
 
 # ---------------------------------------------------------------------------

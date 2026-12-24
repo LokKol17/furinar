@@ -35,9 +35,10 @@ The palette — deep navy, cyan, and gold (or baby blue and pearl white in light
 
 ### Playback
 - MP3, WAV, FLAC, OGG/Vorbis, and M4A
+- Opus (`.opus`), through the system `ffmpeg`. Without it, these files stay out of the list
 - Videos as tracks: MP4/MOV/M4V play natively; MKV/WebM/AVI need `ffmpeg` on the PATH. The normal window plays just the audio; in the immersive mode the video itself fills the background, in sync with the music
 - Always **gapless**, plus optional **crossfade** of 3, 6 or 10 s — consecutive tracks from the same album join without crossfading, so live albums stay intact
-- **ReplayGain**: uses the gain stored in the tags so every track plays at the same loudness
+- **ReplayGain**: uses the gain stored in the tags so every track plays at the same loudness. In Opus files it reads `R128_TRACK_GAIN`, the format's own tag
 - Loop (off / track / list) and two shuffles: **smart** (every track once before repeating) and **random**; "previous" in shuffle goes back to what actually played
 - **"Up next"** queue showing exactly what will play, shuffle included
 - **Sleep timer** (15/30/60 min or end of track), fading the volume out
@@ -155,7 +156,7 @@ Track info screen (`I`):
 ## 🚀 Installation
 
 ### Windows
-1. Download `furinar-windows-x86_64-setup.exe` from the [Releases](https://github.com/LokKol17/furinar/releases) page and run it. It installs for your user only (no admin prompt), adds Furinar to the Start menu and to **Open with** for audio and video files, and shows up in **Settings → Apps** to uninstall. Check **Download FFmpeg** (~115 MB) if you want MKV/WebM/AVI and the video in the immersive mode.
+1. Download `furinar-windows-x86_64-setup.exe` from the [Releases](https://github.com/LokKol17/furinar/releases) page and run it. It installs for your user only (no admin prompt), adds Furinar to the Start menu and to **Open with** for audio and video files, and shows up in **Settings → Apps** to uninstall. Check **Download FFmpeg** (~115 MB) if you want Opus, MKV/WebM/AVI and the video in the immersive mode.
 2. Open Furinar: on the first run it already shows your **Music** folder (subfolders included). **Open folder** adds others.
 3. Furinar remembers everything next time, and tells you when a new version is out (updating is one click).
 

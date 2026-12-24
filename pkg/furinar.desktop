@@ -7,6 +7,6 @@ Exec=env WINIT_UNIX_BACKEND=x11 furinar %F
 Icon=furinar
 Terminal=false
 Categories=AudioVideo;Audio;Music;Player;
-MimeType=audio/mpeg;audio/flac;audio/x-flac;audio/ogg;audio/x-vorbis+ogg;audio/wav;audio/x-wav;audio/mp4;audio/x-m4a;audio/webm;video/mp4;video/quicktime;video/x-m4v;video/x-matroska;video/webm;video/x-msvideo;
-Keywords=music;player;audio;mp3;flac;ogg;
+MimeType=audio/mpeg;audio/flac;audio/x-flac;audio/ogg;audio/x-vorbis+ogg;audio/x-opus+ogg;audio/opus;audio/wav;audio/x-wav;audio/mp4;audio/x-m4a;audio/webm;video/mp4;video/quicktime;video/x-m4v;video/x-matroska;video/webm;video/x-msvideo;
+Keywords=music;player;audio;mp3;flac;ogg;opus;
 StartupWMClass=furinar

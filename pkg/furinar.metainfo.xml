@@ -14,7 +14,7 @@
     </p>
     <p>Features:</p>
     <ul>
-      <li>MP3, WAV, FLAC, OGG/Vorbis, and M4A support</li>
+      <li>MP3, WAV, FLAC, OGG/Vorbis, M4A, and Opus (through ffmpeg) support</li>
       <li>Multiple folders as tabs</li>
       <li>Synced lyrics via .lrc files</li>
       <li>Light and dark themes</li>

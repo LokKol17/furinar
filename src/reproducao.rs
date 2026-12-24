@@ -1449,6 +1449,110 @@ mod tests {
         }
     }
 
+    /// Fonte da fixture Opus como `abrir_fonte` monta (sem o ffmpeg, `None`).
+    fn fonte_opus(ganho: f32, entrada: Duration) -> Option<(Fonte, transicao::Controle)> {
+        if !ffmpeg::disponivel() {
+            eprintln!("sem ffmpeg: teste pulado");
+            return None;
+        }
+        let e = EstadoAudio::default();
+        let (fonte, duracao, controle) =
+            abrir_fonte(&e, &fixture("tone.opus"), ganho, entrada).expect("opus deve abrir");
+        assert_eq!(duracao, 2);
+        assert_eq!(fonte.total_duration().map(|d| d.as_secs()), Some(2));
+        Some((fonte, controle))
+    }
+
+    /// Consome a saída do player devagar o bastante para o ffmpeg acompanhar.
+    fn drenar(saida: impl Iterator<Item = Sample>, n: usize) -> Vec<Sample> {
+        saida
+            .take(n)
+            .enumerate()
+            .map(|(i, a)| {
+                if i % 2048 == 0 {
+                    std::thread::sleep(Duration::from_millis(4));
+                }
+                a
+            })
+            .collect()
+    }
+
+    /// Maior amplitude do canal esquerdo entre dois instantes (s).
+    fn pico_esquerdo(amostras: &[Sample], de: f64, ate: f64) -> Sample {
+        let quadro = |s: f64| (s * 48_000.0) as usize * 2;
+        amostras[quadro(de)..quadro(ate)]
+            .iter()
+            .step_by(2)
+            .fold(0.0, |m, a| m.max(a.abs()))
+    }
+
+    /// Gapless: duas faixas Opus na fila do mesmo player, sem buraco na
+    /// emenda e sem trocar os canais.
+    #[test]
+    fn opus_emenda_na_proxima_sem_silencio() {
+        let Some((a, _)) = fonte_opus(1.0, Duration::ZERO) else {
+            return;
+        };
+        let (b, _) = fonte_opus(1.0, Duration::ZERO).unwrap();
+        let (player, saida) = Player::new();
+        player.append(a);
+        player.append(b);
+        let amostras = drenar(saida, 48_000 * 2 * 3);
+        let normal = pico_esquerdo(&amostras, 0.5, 1.5);
+        // Janelas de 5 ms (dois ciclos do tom) em volta da emenda, aos 2 s
+        for i in 0..40 {
+            let de = 1.9 + i as f64 * 0.005;
+            let pico = pico_esquerdo(&amostras, de, de + 0.005);
+            assert!(pico > normal * 0.7, "buraco em {de:.3} s: {pico}");
+        }
+        let direito = |de: usize| {
+            amostras[de + 1..de + 9600]
+                .iter()
+                .step_by(2)
+                .fold(0.0, |m: Sample, a| m.max(a.abs()))
+        };
+        assert!(
+            direito(48_000 * 2 * 5 / 2) < normal / 2.0,
+            "canais trocados"
+        );
+    }
+
+    /// Crossfade: a que entra sobe, a que sai desce e acaba, e o ganho vale.
+    #[test]
+    fn opus_faz_crossfade_e_aplica_o_ganho() {
+        let Some((cheia, controle)) = fonte_opus(1.0, Duration::ZERO) else {
+            return;
+        };
+        let cheia_amostras = {
+            controle.esmaecer(Duration::from_secs(1));
+            drenar(cheia, usize::MAX)
+        };
+        // Pediu para sumir em 1 s: a fonte acaba ali
+        assert_eq!(cheia_amostras.len(), 48_000 * 2);
+        let (inicio, fim) = (
+            pico_esquerdo(&cheia_amostras, 0.05, 0.15),
+            pico_esquerdo(&cheia_amostras, 0.85, 0.95),
+        );
+        assert!(fim < inicio * 0.3, "saída: {inicio} → {fim}");
+
+        let (entrando, _) = fonte_opus(0.5, Duration::from_secs(1)).unwrap();
+        let entrando = drenar(entrando, 48_000 * 2 * 3 / 2);
+        let (baixo, alto) = (
+            pico_esquerdo(&entrando, 0.05, 0.15),
+            pico_esquerdo(&entrando, 1.1, 1.4),
+        );
+        assert!(baixo < alto * 0.3, "entrada: {baixo} → {alto}");
+        let sem_ganho = pico_esquerdo(
+            &drenar(fonte_opus(1.0, Duration::ZERO).unwrap().0, 48_000 * 3),
+            1.1,
+            1.4,
+        );
+        assert!(
+            (alto / sem_ganho - 0.5).abs() < 0.02,
+            "{alto} / {sem_ganho}"
+        );
+    }
+
     /// Abre a fixture do mesmo jeito que `executar_seek` abre a faixa real:
     /// lendo o tamanho do arquivo antes de construir o decodificador.
     fn decodificar(nome: &str, extensao: &str) -> Decoder<BufReader<File>> {

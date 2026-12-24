@@ -2,6 +2,7 @@ use std::collections::HashSet;
 use std::fs;
 
 use lofty::config::ParseOptions;
+use lofty::file::FileType;
 use lofty::prelude::*;
 use lofty::probe::Probe;
 use unicode_normalization::UnicodeNormalization;
@@ -28,8 +29,8 @@ pub struct TrackInfo {
     /// Quando o arquivo entrou no disco (segundos desde 1970), para "data de
     /// adição".
     pub adicionado: u64,
-    /// Fator linear do ReplayGain (faixa, ou álbum na falta), já limitado
-    /// pelo pico para não estourar.
+    /// Fator linear do ReplayGain, ou do R128 no Opus (faixa, ou álbum na
+    /// falta), já limitado pelo pico para não estourar.
     pub ganho: Option<f32>,
 }
 
@@ -117,8 +118,15 @@ pub fn ler_tags(caminho: &std::path::Path) -> Tags {
             album = texto(tag.album());
             numero = tag.disk().unwrap_or(0).min(999) * 1000 + tag.track().unwrap_or(0).min(999);
             let valor = |chave| tag.get_string(chave).and_then(parse_decibeis);
+            // O Opus tem tags próprias, que a RFC prefere ao ReplayGain
+            let r128 = |chave| tag.get_string(chave).and_then(parse_r128);
+            let do_opus = (tagged.file_type() == FileType::Opus)
+                .then(|| r128(ItemKey::R128TrackGain).or(r128(ItemKey::R128AlbumGain)))
+                .flatten();
             ganho = fator_replaygain(
-                valor(ItemKey::ReplayGainTrackGain).or(valor(ItemKey::ReplayGainAlbumGain)),
+                do_opus
+                    .or(valor(ItemKey::ReplayGainTrackGain))
+                    .or(valor(ItemKey::ReplayGainAlbumGain)),
                 valor(ItemKey::ReplayGainTrackPeak).or(valor(ItemKey::ReplayGainAlbumPeak)),
             );
         }
@@ -178,6 +186,19 @@ fn parse_decibeis(texto: &str) -> Option<f32> {
         .filter(|v: &f32| v.is_finite())
 }
 
+/// Diferença entre as referências de volume: o R128 mira -23 LUFS e o
+/// ReplayGain 2.0, -18 LUFS. Somada, um Opus toca no mesmo volume de um MP3
+/// com ReplayGain.
+const R128_PARA_REPLAYGAIN_DB: f32 = 5.0;
+
+/// `R128_TRACK_GAIN`/`R128_ALBUM_GAIN` do Opus (RFC 7845, 5.2.1): inteiro
+/// Q7.8 ("-2007" = -7,84 dB) → dB na referência do ReplayGain. O "output
+/// gain" do cabeçalho, ao qual este se soma, o decodificador já aplica.
+fn parse_r128(texto: &str) -> Option<f32> {
+    let q78: i16 = texto.parse().ok()?;
+    Some(f32::from(q78) / 256.0 + R128_PARA_REPLAYGAIN_DB)
+}
+
 /// Ganho em dB → fator linear, sem passar do que o pico permite (fator × pico
 /// ≤ 1, ou a faixa estoura).
 pub fn fator_replaygain(ganho_db: Option<f32>, pico: Option<f32>) -> Option<f32> {
@@ -226,8 +247,7 @@ pub fn e_arquivo_audio(caminho: &std::path::Path) -> bool {
         matches!(ext.as_str(), "mp3" | "wav" | "flac" | "ogg" | "m4a")
             || crate::ffmpeg::EXT_VIDEO_NATIVO.contains(&ext.as_str())
             // Sem ffmpeg o áudio desses não sai: nem entram na lista
-            || (crate::ffmpeg::EXT_VIDEO_FFMPEG.contains(&ext.as_str())
-                && crate::ffmpeg::disponivel())
+            || (crate::ffmpeg::so_com_ffmpeg(caminho) && crate::ffmpeg::disponivel())
     } else {
         false
     }
@@ -587,6 +607,93 @@ mod tests {
         assert_eq!(fator_replaygain(None, Some(0.5)), None);
     }
 
+    /// RFC 7845, 5.2.1: inteiro Q7.8 em dB, referência de -23 LUFS. A do
+    /// ReplayGain é -18 LUFS, então somam-se 5 dB.
+    #[test]
+    fn r128_vira_decibeis_na_referencia_do_replaygain() {
+        assert_eq!(parse_r128("-1280"), Some(0.0));
+        assert_eq!(parse_r128("0"), Some(5.0));
+        assert_eq!(parse_r128("+256"), Some(6.0));
+        assert_eq!(parse_r128("-00256"), Some(4.0));
+        assert_eq!(parse_r128("-32768"), Some(-123.0));
+        let yubal = parse_r128("-2007").unwrap();
+        assert!((yubal + 2.8398).abs() < 0.001, "{yubal}");
+        // Fora do que a RFC permite: melhor sem ganho do que um volume absurdo
+        for ruim in ["", "lixo", "-7.84 dB", "-7.84", "32768", "-32769"] {
+            assert_eq!(parse_r128(ruim), None, "{ruim:?}");
+        }
+    }
+
+    fn fixture_opus() -> std::path::PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tone.opus")
+    }
+
+    #[test]
+    fn opus_le_tags_duracao_e_ganho_r128() {
+        let tags = ler_tags(&fixture_opus());
+        assert_eq!(tags.titulo, "Tom de teste");
+        assert_eq!(tags.artista.as_deref(), Some("Furinar"));
+        assert_eq!(tags.album.as_deref(), Some("Fixtures"));
+        assert_eq!(tags.numero, 3);
+        assert_eq!(tags.duracao, 2);
+        // -2007 / 256 + 5 = -2,84 dB
+        let ganho = tags.ganho.expect("R128_TRACK_GAIN deve virar ganho");
+        assert!((ganho - 0.7211).abs() < 0.001, "{ganho}");
+    }
+
+    /// Cópia da fixture com as tags de ganho trocadas.
+    fn ganho_do_opus_com(nome: &str, itens: &[(ItemKey, &str)]) -> Option<f32> {
+        let destino =
+            std::env::temp_dir().join(format!("furinar-teste-{nome}-{}.opus", std::process::id()));
+        fs::copy(fixture_opus(), &destino).unwrap();
+        let mut arquivo = lofty::read_from_path(&destino).unwrap();
+        let tag = arquivo.primary_tag_mut().unwrap();
+        tag.remove_key(ItemKey::R128TrackGain);
+        for (chave, valor) in itens {
+            tag.insert_text(*chave, valor.to_string());
+        }
+        arquivo
+            .save_to_path(&destino, lofty::config::WriteOptions::default())
+            .unwrap();
+        let ganho = ler_tags(&destino).ganho;
+        let _ = fs::remove_file(destino);
+        ganho
+    }
+
+    #[test]
+    fn ganho_do_opus_prefere_r128_da_faixa_e_cai_para_album_e_replaygain() {
+        use ItemKey::{R128AlbumGain, R128TrackGain, ReplayGainTrackGain};
+        // -1280 = fator 1; -2816 = -6 dB na referência do ReplayGain
+        let metade = 10f32.powf(-6.0 / 20.0);
+        let perto = |v: Option<f32>, esperado: f32| {
+            assert!(v.is_some_and(|v| (v - esperado).abs() < 0.001), "{v:?}")
+        };
+        perto(
+            ganho_do_opus_com(
+                "faixa",
+                &[(R128TrackGain, "-1280"), (R128AlbumGain, "-2816")],
+            ),
+            1.0,
+        );
+        perto(
+            ganho_do_opus_com("album", &[(R128AlbumGain, "-2816")]),
+            metade,
+        );
+        // Os dois esquemas no arquivo: a RFC prefere o R128
+        perto(
+            ganho_do_opus_com(
+                "ambos",
+                &[(R128TrackGain, "-1280"), (ReplayGainTrackGain, "-6.00 dB")],
+            ),
+            1.0,
+        );
+        perto(
+            ganho_do_opus_com("so-rg", &[(ReplayGainTrackGain, "-6.00 dB")]),
+            metade,
+        );
+        assert_eq!(ganho_do_opus_com("nenhum", &[]), None);
+    }
+
     #[test]
     fn e_arquivo_audio_reconhece_as_extensoes_tocaveis() {
         for nome in [
@@ -594,11 +701,14 @@ mod tests {
         ] {
             assert!(e_arquivo_audio(Path::new(nome)), "{nome} deveria ser áudio");
         }
-        // MKV/WebM só entram com o ffmpeg, que decodifica o áudio deles
-        assert_eq!(
-            e_arquivo_audio(Path::new("v.webm")),
-            crate::ffmpeg::disponivel()
-        );
+        // Opus e MKV/WebM só entram com o ffmpeg, que decodifica o áudio deles
+        for nome in ["v.webm", "a.opus", "A.Opus"] {
+            assert_eq!(
+                e_arquivo_audio(Path::new(nome)),
+                crate::ffmpeg::disponivel(),
+                "{nome}"
+            );
+        }
         for nome in ["a.txt", "a.mp3.bak", "sem_extensao"] {
             assert!(
                 !e_arquivo_audio(Path::new(nome)),

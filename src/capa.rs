@@ -309,6 +309,21 @@ mod tests {
     }
 
     #[test]
+    fn carregar_opus_traz_capa_embutida_e_detalhes() {
+        let caminho =
+            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tone.opus");
+        let c = carregar(&caminho, None);
+        assert_eq!(c.detalhes.formato, "OPUS");
+        assert_eq!(c.detalhes.album.as_deref(), Some("Fixtures"));
+        assert_eq!(c.detalhes.canais, Some(2));
+        let capa = c.capa.expect("METADATA_BLOCK_PICTURE deve virar capa");
+        // A capa da fixture é um quadrado todo vermelho
+        assert_eq!(capa.width(), capa.height());
+        let p = capa.as_slice()[0];
+        assert!(p.r > 200 && p.g < 50 && p.b < 50, "{p:?}");
+    }
+
+    #[test]
     fn carregar_faixa_sem_capa_nao_falha() {
         let caminho =
             std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tone.mp3");

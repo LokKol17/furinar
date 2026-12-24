@@ -284,11 +284,11 @@ pub fn pt_br() -> Translations {
     t.insert("bg_none", "Capa desfocada (padrão)");
     t.insert(
         "ffmpeg_missing",
-        "FFmpeg não encontrado: MKV/WebM/AVI e o vídeo no modo imersivo ficam desligados. Instale o pacote ffmpeg da sua distribuição e reabra o Furinar.",
+        "FFmpeg não encontrado: Opus, MKV/WebM/AVI e o vídeo no modo imersivo ficam desligados. Instale o pacote ffmpeg da sua distribuição e reabra o Furinar.",
     );
     t.insert(
         "ffmpeg_missing_windows",
-        "FFmpeg não encontrado: MKV/WebM/AVI e o vídeo no modo imersivo ficam desligados. Rode o instalador de novo marcando \"Baixar o FFmpeg\".",
+        "FFmpeg não encontrado: Opus, MKV/WebM/AVI e o vídeo no modo imersivo ficam desligados. Rode o instalador de novo marcando \"Baixar o FFmpeg\".",
     );
     t.insert("ffmpeg_get", "Baixar o FFmpeg");
     t.insert("search_placeholder", "Buscar por título ou artista...");
@@ -613,11 +613,11 @@ pub fn en() -> Translations {
     t.insert("bg_none", "Blurred cover (default)");
     t.insert(
         "ffmpeg_missing",
-        "FFmpeg not found: MKV/WebM/AVI and the video in the immersive mode are off. Install your distribution's ffmpeg package and reopen Furinar.",
+        "FFmpeg not found: Opus, MKV/WebM/AVI and the video in the immersive mode are off. Install your distribution's ffmpeg package and reopen Furinar.",
     );
     t.insert(
         "ffmpeg_missing_windows",
-        "FFmpeg not found: MKV/WebM/AVI and the video in the immersive mode are off. Run the installer again with \"Download FFmpeg\" checked.",
+        "FFmpeg not found: Opus, MKV/WebM/AVI and the video in the immersive mode are off. Run the installer again with \"Download FFmpeg\" checked.",
     );
     t.insert("ffmpeg_get", "Get FFmpeg");
     t.insert("search_placeholder", "Search by title or artist...");

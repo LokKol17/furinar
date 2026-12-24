@@ -348,6 +348,15 @@ mod tests {
     }
 
     #[test]
+    fn letra_embutida_no_opus() {
+        let faixa = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tone.opus");
+        assert_eq!(
+            letra_embutida(&faixa).linhas(),
+            vec![(0.5, "primeira".to_string()), (1.0, "segunda".to_string())]
+        );
+    }
+
+    #[test]
     fn parse_tempo_aceita_os_formatos_de_lrc() {
         assert_eq!(parse_tempo("01:30"), Some(90.0));
         assert_eq!(parse_tempo("0:07"), Some(7.0));

@@ -69,8 +69,8 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [CustomMessages]
-en.TarefaFfmpeg=Download FFmpeg {#FfmpegVersao} (~115 MB; ~210 MB installed) for MKV/WebM/AVI and the video in the immersive mode
-ptbr.TarefaFfmpeg=Baixar o FFmpeg {#FfmpegVersao} (~115 MB; ~210 MB instalado) para MKV/WebM/AVI e o vídeo no modo imersivo
+en.TarefaFfmpeg=Download FFmpeg {#FfmpegVersao} (~115 MB; ~210 MB installed) for Opus, MKV/WebM/AVI and the video in the immersive mode
+ptbr.TarefaFfmpeg=Baixar o FFmpeg {#FfmpegVersao} (~115 MB; ~210 MB instalado) para Opus, MKV/WebM/AVI e o vídeo no modo imersivo
 en.GrupoExtras=Extras:
 ptbr.GrupoExtras=Extras:
 en.ExtraindoFfmpeg=Extracting FFmpeg...
@@ -93,6 +93,7 @@ Root: HKA; Subkey: "Software\Classes\Applications\furinar.exe\shell\open\command
 Root: HKA; Subkey: "Software\Classes\Applications\furinar.exe\SupportedTypes"; ValueType: string; ValueName: ".mp3"; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\Applications\furinar.exe\SupportedTypes"; ValueType: string; ValueName: ".flac"; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\Applications\furinar.exe\SupportedTypes"; ValueType: string; ValueName: ".ogg"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\furinar.exe\SupportedTypes"; ValueType: string; ValueName: ".opus"; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\Applications\furinar.exe\SupportedTypes"; ValueType: string; ValueName: ".wav"; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\Applications\furinar.exe\SupportedTypes"; ValueType: string; ValueName: ".m4a"; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\Applications\furinar.exe\SupportedTypes"; ValueType: string; ValueName: ".mp4"; ValueData: ""
@@ -104,6 +105,7 @@ Root: HKA; Subkey: "Software\Classes\Applications\furinar.exe\SupportedTypes"; V
 Root: HKA; Subkey: "Software\Classes\.mp3\OpenWithProgids"; ValueType: string; ValueName: "Furinar.Audio"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.flac\OpenWithProgids"; ValueType: string; ValueName: "Furinar.Audio"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.ogg\OpenWithProgids"; ValueType: string; ValueName: "Furinar.Audio"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.opus\OpenWithProgids"; ValueType: string; ValueName: "Furinar.Audio"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.wav\OpenWithProgids"; ValueType: string; ValueName: "Furinar.Audio"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.m4a\OpenWithProgids"; ValueType: string; ValueName: "Furinar.Audio"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.mp4\OpenWithProgids"; ValueType: string; ValueName: "Furinar.Audio"; ValueData: ""; Flags: uninsdeletevalue
