@@ -1,5 +1,5 @@
 //! Áudio decodificado pelo `ffmpeg` do sistema, para o que o symphonia não
-//! abre (MKV/WebM com Opus, AVI...). O `ffmpeg` manda PCM f32 por pipe; uma
+//! abre (Opus, MKV/WebM, AVI...). O `ffmpeg` manda PCM f32 por pipe; uma
 //! thread lê em blocos e entrega por um canal limitado, para a thread de
 //! áudio nunca esperar por IO.
 
@@ -31,6 +31,10 @@ pub struct FonteFfmpeg {
     rx: Receiver<Vec<f32>>,
     bloco: Vec<f32>,
     pos: usize,
+    /// Amostras de silêncio tocadas enquanto o `ffmpeg` não respondia, a
+    /// descontar do que chegar. Sem isso a música ficaria atrás da posição
+    /// do player e um número ímpar delas trocaria esquerda e direita.
+    silencio: usize,
 }
 
 impl FonteFfmpeg {
@@ -53,6 +57,7 @@ impl FonteFfmpeg {
             rx,
             bloco: Vec::new(),
             pos: 0,
+            silencio: 0,
         };
         // Primeiro bloco já aqui (fora da thread de áudio): confirma que há
         // áudio e evita começar com silêncio
@@ -184,15 +189,19 @@ impl Iterator for FonteFfmpeg {
     type Item = Sample;
 
     fn next(&mut self) -> Option<Sample> {
-        if self.pos >= self.bloco.len() {
+        while self.pos >= self.bloco.len() {
             match self.rx.try_recv() {
                 Ok(b) => {
+                    self.pos = self.silencio.min(b.len());
+                    self.silencio -= self.pos;
                     self.bloco = b;
-                    self.pos = 0;
                 }
                 // Decodificação atrasou (ou acabou de vir um seek): silêncio
                 // em vez de travar a thread de áudio inteira
-                Err(TryRecvError::Empty) => return Some(0.0),
+                Err(TryRecvError::Empty) => {
+                    self.silencio += 1;
+                    return Some(0.0);
+                }
                 Err(TryRecvError::Disconnected) => return None,
             }
         }
@@ -230,6 +239,7 @@ impl Source for FonteFfmpeg {
         self.rx = rx;
         self.bloco.clear();
         self.pos = 0;
+        self.silencio = 0;
         Ok(())
     }
 }
@@ -288,6 +298,51 @@ mod tests {
         let resto = contar_ate_o_fim(&mut f) as f64 / (TAXA * CANAIS as u32) as f64;
         assert!(resto < 1.0, "depois do seek tocou {resto} s");
         let _ = std::fs::remove_file(caminho);
+    }
+
+    fn fixture_opus() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tone.opus")
+    }
+
+    /// Maior amplitude de cada canal nas próximas `n` amostras, a partir da
+    /// posição par/ímpar `lidas` do fluxo.
+    fn picos(f: &mut FonteFfmpeg, lidas: usize, n: usize) -> (f32, f32) {
+        let mut pico = [0f32; 2];
+        for i in lidas..lidas + n {
+            let a = f.next().expect("não deve acabar aqui");
+            pico[i % 2] = pico[i % 2].max(a.abs());
+        }
+        (pico[0], pico[1])
+    }
+
+    /// Depois do seek a fonte toca silêncio até o `ffmpeg` responder. Esse
+    /// tempo não pode trocar esquerda e direita nem atrasar a música em
+    /// relação à posição do player (letra e barra andam por ela).
+    #[test]
+    fn silencio_do_seek_nao_troca_os_canais_nem_atrasa() {
+        if !ffmpeg::disponivel() {
+            eprintln!("sem ffmpeg: teste pulado");
+            return;
+        }
+        // Esquerda 0,4 e direita 0,1
+        let mut f = FonteFfmpeg::abrir(&fixture_opus()).expect("opus deve abrir");
+        let (e, d) = picos(&mut f, 0, 4000);
+        assert!(e > 2.0 * d, "antes do seek: {e} / {d}");
+
+        f.try_seek(Duration::from_secs(1)).unwrap();
+        // Ímpar de propósito: 4801 amostras (50 ms) de silêncio
+        let silencio = 4801;
+        for _ in 0..silencio {
+            assert_eq!(f.next(), Some(0.0), "o ffmpeg respondeu cedo demais");
+        }
+        std::thread::sleep(Duration::from_millis(500));
+        let (e, d) = picos(&mut f, silencio, 4000);
+        assert!(e > 2.0 * d, "depois do seek: {e} / {d}");
+
+        // 1 s do seek até o fim, contando o silêncio
+        let total = silencio + 4000 + contar_ate_o_fim(&mut f);
+        let segundos = total as f64 / (TAXA * CANAIS as u32) as f64;
+        assert!((segundos - 1.0).abs() < 0.03, "tocou {segundos} s");
     }
 
     #[test]
