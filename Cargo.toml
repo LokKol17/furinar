@@ -45,6 +45,12 @@ rodio = { version = "0.22", default-features = false, features = [
     # container isomp4 nem codec AAC, e a faixa aparece na lista mas não toca.
     "mp4",
 ] }
+# Já entra pelo rodio, na mesma versão; aqui para ler o container Ogg do Opus,
+# que o rodio não abre por não ter o codec (ver src/opus.rs).
+symphonia = { version = "0.5", default-features = false, features = ["ogg"] }
+# Decodificador Opus em Rust puro (~320 KB no binário). Versão fixa: é uma
+# crate nova, e trocar o decodificador pede conferir o som de novo.
+opus-pure = "=0.2.7"
 lofty = "0.25"
 unicode-normalization = "0.1"
 mp3-duration = "0.1"

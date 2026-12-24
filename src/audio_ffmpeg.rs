@@ -1,5 +1,5 @@
 //! Áudio decodificado pelo `ffmpeg` do sistema, para o que o symphonia não
-//! abre (Opus, MKV/WebM, AVI...). O `ffmpeg` manda PCM f32 por pipe; uma
+//! abre (MKV/WebM, AVI...). O `ffmpeg` manda PCM f32 por pipe; uma
 //! thread lê em blocos e entrega por um canal limitado, para a thread de
 //! áudio nunca esperar por IO.
 

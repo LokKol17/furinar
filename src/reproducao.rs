@@ -118,14 +118,15 @@ where
 /// do visualizador.
 pub(crate) type Fonte = visualizador::Espiao<transicao::Transicao<Decodificado>>;
 
-/// Decodificador da faixa: o symphonia, ou o `ffmpeg` do sistema para o que
-/// ele não abre (vídeos MKV/WebM/AVI, Opus...).
+/// Decodificador da faixa: o symphonia, o do Opus (`opus.rs`), ou o `ffmpeg`
+/// do sistema para o que eles não abrem (vídeos MKV/WebM/AVI...).
 pub(crate) enum Decodificado {
     /// `video`: MP4/MOV com vídeo tocado sem ffmpeg (ver `VideoNativo`)
     Nativo {
         d: Decoder<BufReader<File>>,
         video: Option<VideoNativo>,
     },
+    Opus(Box<opus::FonteOpus>),
     Ffmpeg(audio_ffmpeg::FonteFfmpeg),
 }
 
@@ -179,7 +180,8 @@ fn abrir_nativo(caminho: &Path) -> Option<Decoder<BufReader<File>>> {
 
 impl Decodificado {
     /// Abre a faixa. Vídeo vai pelo `ffmpeg` quando há um no PATH (seek e
-    /// duração exatos); o resto pelo symphonia, com o `ffmpeg` de reserva.
+    /// duração exatos); o resto pelo symphonia e, se ele não conhece, pelo
+    /// decodificador de Opus, com o `ffmpeg` de reserva.
     pub(crate) fn abrir(caminho: &Path) -> Option<Self> {
         let video = ffmpeg::e_video(caminho);
         if video
@@ -193,6 +195,9 @@ impl Decodificado {
         {
             let video = video.then(|| VideoNativo::novo(caminho));
             return Some(Self::Nativo { d, video });
+        }
+        if !video && let Some(f) = opus::FonteOpus::abrir(caminho) {
+            return Some(Self::Opus(Box::new(f)));
         }
         audio_ffmpeg::FonteFfmpeg::abrir(caminho).map(Self::Ffmpeg)
     }
@@ -224,6 +229,7 @@ impl Iterator for Decodificado {
                 }
             }
             Self::Nativo { d, .. } => d.next(),
+            Self::Opus(f) => f.next(),
             Self::Ffmpeg(f) => f.next(),
         }
     }
@@ -233,6 +239,7 @@ impl rodio::Source for Decodificado {
     fn current_span_len(&self) -> Option<usize> {
         match self {
             Self::Nativo { d, .. } => d.current_span_len(),
+            Self::Opus(f) => f.current_span_len(),
             Self::Ffmpeg(f) => f.current_span_len(),
         }
     }
@@ -240,6 +247,7 @@ impl rodio::Source for Decodificado {
     fn channels(&self) -> rodio::ChannelCount {
         match self {
             Self::Nativo { d, .. } => d.channels(),
+            Self::Opus(f) => f.channels(),
             Self::Ffmpeg(f) => f.channels(),
         }
     }
@@ -247,6 +255,7 @@ impl rodio::Source for Decodificado {
     fn sample_rate(&self) -> rodio::SampleRate {
         match self {
             Self::Nativo { d, .. } => d.sample_rate(),
+            Self::Opus(f) => f.sample_rate(),
             Self::Ffmpeg(f) => f.sample_rate(),
         }
     }
@@ -255,6 +264,7 @@ impl rodio::Source for Decodificado {
         match self {
             Self::Nativo { video: Some(v), .. } => v.duracao,
             Self::Nativo { d, .. } => d.total_duration(),
+            Self::Opus(f) => f.total_duration(),
             Self::Ffmpeg(f) => f.total_duration(),
         }
     }
@@ -282,6 +292,7 @@ impl rodio::Source for Decodificado {
                 Ok(())
             }
             Self::Nativo { d, .. } => d.try_seek(pos),
+            Self::Opus(f) => f.try_seek(pos),
             Self::Ffmpeg(f) => f.try_seek(pos),
         }
     }
@@ -1449,32 +1460,26 @@ mod tests {
         }
     }
 
-    /// Fonte da fixture Opus como `abrir_fonte` monta (sem o ffmpeg, `None`).
-    fn fonte_opus(ganho: f32, entrada: Duration) -> Option<(Fonte, transicao::Controle)> {
-        if !ffmpeg::disponivel() {
-            eprintln!("sem ffmpeg: teste pulado");
-            return None;
-        }
+    /// Fonte da fixture Opus como `abrir_fonte` monta.
+    fn fonte_opus(ganho: f32, entrada: Duration) -> (Fonte, transicao::Controle) {
         let e = EstadoAudio::default();
         let (fonte, duracao, controle) =
             abrir_fonte(&e, &fixture("tone.opus"), ganho, entrada).expect("opus deve abrir");
         assert_eq!(duracao, 2);
-        assert_eq!(fonte.total_duration().map(|d| d.as_secs()), Some(2));
-        Some((fonte, controle))
+        (fonte, controle)
     }
 
-    /// Consome a saída do player devagar o bastante para o ffmpeg acompanhar.
-    fn drenar(saida: impl Iterator<Item = Sample>, n: usize) -> Vec<Sample> {
-        saida
-            .take(n)
-            .enumerate()
-            .map(|(i, a)| {
-                if i % 2048 == 0 {
-                    std::thread::sleep(Duration::from_millis(4));
-                }
-                a
-            })
-            .collect()
+    /// O `.opus` toca sem o ffmpeg, e um Opus com extensão `.ogg` também.
+    #[test]
+    fn opus_usa_o_decodificador_embutido() {
+        let ogg = std::env::temp_dir().join(format!("furinar-teste-{}.ogg", std::process::id()));
+        std::fs::copy(fixture("tone.opus"), &ogg).unwrap();
+        for caminho in [&fixture("tone.opus"), &ogg] {
+            let f = Decodificado::abrir(caminho).expect("opus deve abrir");
+            assert!(matches!(f, Decodificado::Opus(_)), "{}", caminho.display());
+            assert_eq!(f.total_duration(), Some(Duration::from_secs(2)));
+        }
+        let _ = std::fs::remove_file(ogg);
     }
 
     /// Maior amplitude do canal esquerdo entre dois instantes (s).
@@ -1490,14 +1495,12 @@ mod tests {
     /// emenda e sem trocar os canais.
     #[test]
     fn opus_emenda_na_proxima_sem_silencio() {
-        let Some((a, _)) = fonte_opus(1.0, Duration::ZERO) else {
-            return;
-        };
-        let (b, _) = fonte_opus(1.0, Duration::ZERO).unwrap();
+        let (a, _) = fonte_opus(1.0, Duration::ZERO);
+        let (b, _) = fonte_opus(1.0, Duration::ZERO);
         let (player, saida) = Player::new();
         player.append(a);
         player.append(b);
-        let amostras = drenar(saida, 48_000 * 2 * 3);
+        let amostras: Vec<Sample> = saida.take(48_000 * 2 * 3).collect();
         let normal = pico_esquerdo(&amostras, 0.5, 1.5);
         // Janelas de 5 ms (dois ciclos do tom) em volta da emenda, aos 2 s
         for i in 0..40 {
@@ -1520,13 +1523,9 @@ mod tests {
     /// Crossfade: a que entra sobe, a que sai desce e acaba, e o ganho vale.
     #[test]
     fn opus_faz_crossfade_e_aplica_o_ganho() {
-        let Some((cheia, controle)) = fonte_opus(1.0, Duration::ZERO) else {
-            return;
-        };
-        let cheia_amostras = {
-            controle.esmaecer(Duration::from_secs(1));
-            drenar(cheia, usize::MAX)
-        };
+        let (cheia, controle) = fonte_opus(1.0, Duration::ZERO);
+        controle.esmaecer(Duration::from_secs(1));
+        let cheia_amostras: Vec<Sample> = cheia.collect();
         // Pediu para sumir em 1 s: a fonte acaba ali
         assert_eq!(cheia_amostras.len(), 48_000 * 2);
         let (inicio, fim) = (
@@ -1535,15 +1534,15 @@ mod tests {
         );
         assert!(fim < inicio * 0.3, "saída: {inicio} → {fim}");
 
-        let (entrando, _) = fonte_opus(0.5, Duration::from_secs(1)).unwrap();
-        let entrando = drenar(entrando, 48_000 * 2 * 3 / 2);
+        let (entrando, _) = fonte_opus(0.5, Duration::from_secs(1));
+        let entrando: Vec<Sample> = entrando.collect();
         let (baixo, alto) = (
             pico_esquerdo(&entrando, 0.05, 0.15),
             pico_esquerdo(&entrando, 1.1, 1.4),
         );
         assert!(baixo < alto * 0.3, "entrada: {baixo} → {alto}");
         let sem_ganho = pico_esquerdo(
-            &drenar(fonte_opus(1.0, Duration::ZERO).unwrap().0, 48_000 * 3),
+            &fonte_opus(1.0, Duration::ZERO).0.collect::<Vec<_>>(),
             1.1,
             1.4,
         );

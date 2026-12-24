@@ -9,12 +9,12 @@ e o projeto adere ao [Semantic Versioning](https://semver.org/).
 
 ### Adicionado
 
-- Arquivos `.opus`, decodificados pelo `ffmpeg` do sistema: tags, capa, letra, seek, gapless e crossfade como nos outros formatos. Sem o `ffmpeg` eles não aparecem na lista. Entram no "Abrir com" (Linux e instalador do Windows).
+- Arquivos `.opus`, com decodificador próprio (não precisa do `ffmpeg`): tags, capa, letra, seek, gapless e crossfade como nos outros formatos. Só o Opus com mais de dois canais ainda depende do `ffmpeg`. Entram no "Abrir com" (Linux e instalador do Windows).
 - Volume igualado também no Opus: lê `R128_TRACK_GAIN` (ou `R128_ALBUM_GAIN`), a tag que o formato usa no lugar do ReplayGain, convertida para a mesma referência. Um Opus e um MP3 com ReplayGain tocam no mesmo volume.
 
 ### Corrigido
 
-- Faixas decodificadas pelo `ffmpeg` (MKV/WebM/AVI, e agora Opus) podiam ficar com os canais esquerdo e direito trocados depois de um seek, e a música ficava um pouco atrás da barra e da letra.
+- Faixas decodificadas pelo `ffmpeg` (MKV/WebM/AVI) podiam ficar com os canais esquerdo e direito trocados depois de um seek, e a música ficava um pouco atrás da barra e da letra.
 
 ## [1.12.1] — 2026-10-30
 

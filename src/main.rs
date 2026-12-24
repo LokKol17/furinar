@@ -23,6 +23,7 @@ mod memoria;
 mod metadados;
 mod miniaturas;
 mod musicbrainz;
+mod opus;
 mod painel;
 mod plataforma;
 mod playlists;

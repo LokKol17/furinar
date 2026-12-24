@@ -69,8 +69,8 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [CustomMessages]
-en.TarefaFfmpeg=Download FFmpeg {#FfmpegVersao} (~115 MB; ~210 MB installed) for Opus, MKV/WebM/AVI and the video in the immersive mode
-ptbr.TarefaFfmpeg=Baixar o FFmpeg {#FfmpegVersao} (~115 MB; ~210 MB instalado) para Opus, MKV/WebM/AVI e o vídeo no modo imersivo
+en.TarefaFfmpeg=Download FFmpeg {#FfmpegVersao} (~115 MB; ~210 MB installed) for MKV/WebM/AVI and the video in the immersive mode
+ptbr.TarefaFfmpeg=Baixar o FFmpeg {#FfmpegVersao} (~115 MB; ~210 MB instalado) para MKV/WebM/AVI e o vídeo no modo imersivo
 en.GrupoExtras=Extras:
 ptbr.GrupoExtras=Extras:
 en.ExtraindoFfmpeg=Extracting FFmpeg...

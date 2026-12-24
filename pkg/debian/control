@@ -13,6 +13,6 @@ Description: A light, fast, and beautiful audio player
  everything a real player needs: tags, synced lyrics, multiple libraries,
  and native system integration.
  .
- Supports MP3, WAV, FLAC, OGG/Vorbis, M4A, and Opus (through ffmpeg).
+ Supports MP3, WAV, FLAC, OGG/Vorbis, M4A, and Opus.
  Features include multiple folder tabs, synced lyrics via .lrc files,
  light/dark themes, and MPRIS media controls.

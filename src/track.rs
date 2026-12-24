@@ -244,7 +244,7 @@ pub fn nome_da_pasta(caminho: &std::path::Path) -> String {
 pub fn e_arquivo_audio(caminho: &std::path::Path) -> bool {
     if let Some(ext) = caminho.extension().and_then(|e| e.to_str()) {
         let ext = ext.to_lowercase();
-        matches!(ext.as_str(), "mp3" | "wav" | "flac" | "ogg" | "m4a")
+        matches!(ext.as_str(), "mp3" | "wav" | "flac" | "ogg" | "opus" | "m4a")
             || crate::ffmpeg::EXT_VIDEO_NATIVO.contains(&ext.as_str())
             // Sem ffmpeg o áudio desses não sai: nem entram na lista
             || (crate::ffmpeg::so_com_ffmpeg(caminho) && crate::ffmpeg::disponivel())
@@ -697,18 +697,16 @@ mod tests {
     #[test]
     fn e_arquivo_audio_reconhece_as_extensoes_tocaveis() {
         for nome in [
-            "a.mp3", "a.wav", "a.flac", "a.ogg", "a.m4a", "A.M4A", "v.mp4", "v.MOV", "v.m4v",
+            "a.mp3", "a.wav", "a.flac", "a.ogg", "a.opus", "A.Opus", "a.m4a", "A.M4A", "v.mp4",
+            "v.MOV", "v.m4v",
         ] {
             assert!(e_arquivo_audio(Path::new(nome)), "{nome} deveria ser áudio");
         }
-        // Opus e MKV/WebM só entram com o ffmpeg, que decodifica o áudio deles
-        for nome in ["v.webm", "a.opus", "A.Opus"] {
-            assert_eq!(
-                e_arquivo_audio(Path::new(nome)),
-                crate::ffmpeg::disponivel(),
-                "{nome}"
-            );
-        }
+        // MKV/WebM só entram com o ffmpeg, que decodifica o áudio deles
+        assert_eq!(
+            e_arquivo_audio(Path::new("v.webm")),
+            crate::ffmpeg::disponivel()
+        );
         for nome in ["a.txt", "a.mp3.bak", "sem_extensao"] {
             assert!(
                 !e_arquivo_audio(Path::new(nome)),

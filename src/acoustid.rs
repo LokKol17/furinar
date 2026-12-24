@@ -77,7 +77,8 @@ pub fn impressao(caminho: &Path) -> Option<(String, u32)> {
 
 /// Amostras, taxa, canais e duração (s). Vídeo vai pelo `ffmpeg` quando há
 /// um (o symphonia erra a duração de MP4 com vídeo, e MKV/WebM ele nem
-/// abre); o resto pelo symphonia, com o `ffmpeg` de reserva.
+/// abre); o resto pelo symphonia ou pelo decodificador de Opus, com o
+/// `ffmpeg` de reserva.
 type Pcm = (Box<dyn Iterator<Item = f32>>, u32, u32, Option<u32>);
 
 fn abrir_pcm(caminho: &Path) -> Option<Pcm> {
@@ -120,6 +121,11 @@ fn abrir_pcm(caminho: &Path) -> Option<Pcm> {
             let duracao = duracao.map(|d| d.as_secs() as u32);
             return Some((Box::new(d), taxa, canais, duracao));
         }
+    }
+    if !video && let Some(f) = crate::opus::FonteOpus::abrir(caminho) {
+        let (taxa, canais) = (f.sample_rate().get(), f.channels().get() as u32);
+        let duracao = f.total_duration().map(|d| d.as_secs() as u32);
+        return Some((Box::new(f), taxa, canais, duracao));
     }
     pelo_ffmpeg()
 }
@@ -232,6 +238,15 @@ mod tests {
         assert!(!texto.is_empty());
         assert_eq!(duracao, 12);
         let _ = std::fs::remove_file(caminho);
+    }
+
+    /// Opus sai pelo decodificador embutido, com ou sem ffmpeg.
+    #[test]
+    fn opus_vira_pcm_para_a_impressao() {
+        let faixa = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tone.opus");
+        let (pcm, taxa, canais, duracao) = abrir_pcm(&faixa).expect("opus deve abrir");
+        assert_eq!((taxa, canais, duracao), (48_000, 2, Some(2)));
+        assert_eq!(pcm.count(), 2 * 96_000);
     }
 
     /// WAV mono 16 bits com notas trocando a cada meio segundo (as fixtures

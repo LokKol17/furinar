@@ -1563,6 +1563,7 @@ dependencies = [
  "lofty",
  "md5",
  "mp3-duration",
+ "opus-pure",
  "rand 0.8.8",
  "raw-window-handle",
  "reqwest",
@@ -1578,6 +1579,7 @@ dependencies = [
  "slint",
  "slint-build",
  "souvlaki",
+ "symphonia",
  "tauri-winres",
  "unicode-normalization",
  "windows 0.62.2",
@@ -3728,6 +3730,12 @@ dependencies = [
  "critical-section",
  "portable-atomic",
 ]
+
+[[package]]
+name = "opus-pure"
+version = "0.2.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2da4787754eb8715b77c17af519b5de1e1c37d8fdb009c5aac8ae4c14da8fa79"
 
 [[package]]
 name = "orbclient"

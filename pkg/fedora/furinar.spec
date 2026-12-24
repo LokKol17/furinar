@@ -14,7 +14,7 @@ BuildRequires:  gtk3-devel
 
 Requires:       alsa-lib
 Requires:       gtk3
-# Opus, MKV/WebM/AVI e o vídeo no modo imersivo (ffmpeg ou ffmpeg-free)
+# MKV/WebM/AVI e o vídeo no modo imersivo (ffmpeg ou ffmpeg-free)
 Recommends:     /usr/bin/ffmpeg
 
 %description

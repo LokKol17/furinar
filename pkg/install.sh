@@ -226,7 +226,7 @@ DESKTOP
     ffmpeg_hint
 }
 
-# Opus, MKV/WebM/AVI and the track video in the immersive mode need ffmpeg. Only a
+# MKV/WebM/AVI and the track video in the immersive mode need ffmpeg. Only a
 # hint: through "curl | bash" there is no terminal to ask
 ffmpeg_hint() {
     command -v ffmpeg &>/dev/null && command -v ffprobe &>/dev/null && return 0
@@ -237,7 +237,7 @@ ffmpeg_hint() {
         fedora) cmd="sudo dnf install ffmpeg-free" ;;
         suse) cmd="sudo zypper install ffmpeg" ;;
     esac
-    warn "Optional: install ffmpeg for Opus, MKV/WebM/AVI and the video in the immersive mode${cmd:+: $cmd}"
+    warn "Optional: install ffmpeg for MKV/WebM/AVI and the video in the immersive mode${cmd:+: $cmd}"
 }
 
 # ---------------------------------------------------------------------------

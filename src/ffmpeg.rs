@@ -1,4 +1,4 @@
-//! `ffmpeg`/`ffprobe` do sistema: Opus, vídeos como faixas (áudio de
+//! `ffmpeg`/`ffprobe` do sistema: vídeos como faixas (áudio de
 //! MKV/WebM/AVI, duração e tags que o lofty não lê, quadro para capa) e os
 //! fundos de vídeo.
 //! Nada aqui é obrigatório: sem `ffmpeg` no PATH, cada chamador cai para o
@@ -16,8 +16,6 @@ use serde::{Deserialize, Serialize};
 pub const EXT_VIDEO_NATIVO: [&str; 3] = ["mp4", "m4v", "mov"];
 /// Vídeos que só tocam com o `ffmpeg` decodificando o áudio (Opus etc.).
 pub const EXT_VIDEO_FFMPEG: [&str; 3] = ["mkv", "webm", "avi"];
-/// Só áudio, mas o symphonia não tem o codec: também depende do `ffmpeg`.
-pub const EXT_AUDIO_FFMPEG: [&str; 1] = ["opus"];
 
 fn extensao(caminho: &Path) -> String {
     caminho
@@ -35,8 +33,7 @@ pub fn e_video(caminho: &Path) -> bool {
 
 /// O áudio só sai pelo `ffmpeg` (o symphonia não tem o container/codec).
 pub fn so_com_ffmpeg(caminho: &Path) -> bool {
-    let ext = extensao(caminho);
-    EXT_VIDEO_FFMPEG.contains(&ext.as_str()) || EXT_AUDIO_FFMPEG.contains(&ext.as_str())
+    EXT_VIDEO_FFMPEG.contains(&extensao(caminho).as_str())
 }
 
 /// `ffmpeg` e `ffprobe` no PATH. Verificado uma vez só: o scan pergunta a
@@ -310,11 +307,11 @@ mod tests {
         assert!(!so_com_ffmpeg(Path::new("x.mov")));
     }
 
-    /// Opus depende do ffmpeg como o WebM, mas é música: não vira fundo do
-    /// modo imersivo nem entra no filtro "só vídeo".
+    /// Opus tem decodificador próprio (`opus.rs`) e é música: não vira fundo
+    /// do modo imersivo nem entra no filtro "só vídeo".
     #[test]
-    fn opus_precisa_do_ffmpeg_mas_nao_e_video() {
-        assert!(so_com_ffmpeg(Path::new("musica.OPUS")));
+    fn opus_nao_precisa_do_ffmpeg_nem_e_video() {
+        assert!(!so_com_ffmpeg(Path::new("musica.opus")));
         assert!(!e_video(Path::new("musica.opus")));
     }
 
