@@ -27,6 +27,15 @@ export global ServidorUi {
     callback conectar();
     callback remover();
 
+    /// Faixas guardadas em disco: quanto ocupam ("" = nada a mostrar) e o
+    /// limite
+    in property <string> cache_texto;
+    in property <string> cache_limite;
+    /// O cartão abriu: medir o que está guardado
+    callback medir_cache();
+    callback mudar_limite();
+    callback limpar_cache();
+
     /// Escolha de playlist aberta
     in-out property <bool> escolhendo;
     in property <[PlaylistServidor]> playlists;

@@ -6,8 +6,10 @@ slint::include_modules!();
 mod abas_servidor;
 mod acoustid;
 mod audio_ffmpeg;
+mod baixador;
 mod biblioteca;
 mod buscador;
+mod cache_faixas;
 mod capa;
 mod cofre;
 mod config;
@@ -269,6 +271,7 @@ fn aplicar_idioma(idioma: &str, ui: &MainWindow) {
     i18n.set_srv_pick(g("srv_pick"));
     i18n.set_srv_list_hint(g("srv_list_hint"));
     i18n.set_srv_settings(g("srv_settings"));
+    i18n.set_srv_cache_clear(g("srv_cache_clear"));
     i18n.set_tip_sort(g("tip_sort"));
     i18n.set_key_space(g("key_space"));
     i18n.set_tip_favorite(g("tip_favorite"));
@@ -467,6 +470,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         publicar_lastfm(&e, &ui);
         e.servidor.salvo = config.servidor.clone();
         e.remotas = remotas::Remotas::carregar();
+        e.baixador.cache = cache_faixas::Cache::do_sistema();
+        e.baixador.limite_mb = config.cache_servidor_mb;
         servidor::publicar(&e, &ui);
         // O que ficou de uma sessão sem rede vai agora
         enviar_fila_scrobble(&mut e);
@@ -591,6 +596,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ponte_playlists::ligar(&ui, &estado);
     servidor::ligar(&ui, &estado);
     abas_servidor::ligar(&ui, &estado);
+    baixador::ligar(&ui, &estado);
 
     {
         let estado = estado.clone();
@@ -627,6 +633,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 publicar_crossfade(&e, &ui);
                 atualizar_abas(&e, &ui);
                 abas_servidor::publicar_aba(&e, &ui);
+                baixador::publicar_cache(&e, &ui);
                 ui.set_fundo_global_nome(nome_fundo(&e.fundos_globais, &e.idioma).into());
                 let t = idioma.to_string();
                 drop(e);
@@ -690,6 +697,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 processar_web(&mut e, &ui);
                 servidor::processar(&mut e, &ui);
                 abas_servidor::processar(&mut e, &ui);
+                baixador::processar(&mut e, &ui);
                 atualizar_discord(&mut e);
                 atualizar_scrobble(&mut e);
                 atualizar_mini(&e, &ui);

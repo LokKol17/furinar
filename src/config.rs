@@ -98,6 +98,9 @@ pub struct AppConfig {
     pub lastfm_usuario: String,
     #[serde(default)]
     pub servidor: Option<ServidorSalvo>,
+    /// Limite das faixas do servidor guardadas em disco, em MB
+    #[serde(default = "cache_padrao")]
+    pub cache_servidor_mb: u32,
     #[serde(default = "verdadeiro")]
     pub replaygain: bool,
     /// Fundo do modo imersivo pulsando com os graves. Desligado por padrão:
@@ -150,6 +153,7 @@ impl Default for AppConfig {
             lastfm_sessao: String::new(),
             lastfm_usuario: String::new(),
             servidor: None,
+            cache_servidor_mb: CACHE_PADRAO_MB,
             replaygain: true,
             fundo_reativo: false,
             escanear_subpastas: false,
@@ -163,6 +167,12 @@ impl Default for AppConfig {
 
 fn default_volume() -> f32 {
     0.8
+}
+
+pub const CACHE_PADRAO_MB: u32 = 2048;
+
+fn cache_padrao() -> u32 {
+    CACHE_PADRAO_MB
 }
 
 fn verdadeiro() -> bool {
@@ -414,6 +424,7 @@ mod tests {
         assert_eq!(AppConfig::desde_json(&json).servidor, Some(salvo));
         // Configuração de uma versão sem servidor
         assert_eq!(AppConfig::desde_json("{}").servidor, None);
+        assert_eq!(AppConfig::desde_json("{}").cache_servidor_mb, 2048);
     }
 
     #[test]

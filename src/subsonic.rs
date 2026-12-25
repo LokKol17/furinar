@@ -5,7 +5,8 @@
 //! ele acabaria no log do servidor, no de um proxy ou numa mensagem de erro.
 
 use std::error::Error as _;
-use std::io::Read;
+use std::io::{Read, Write};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
 
 use reqwest::Url;
@@ -78,6 +79,10 @@ pub enum Erro {
     NaoEncontrado,
     /// Outra recusa, com o motivo do servidor
     Recusa(String),
+    /// Download interrompido por quem pediu
+    Cancelado,
+    /// Não deu para gravar o que chegou (disco cheio, pasta sem escrita...)
+    Disco(String),
 }
 
 /// O endereço digitado vira a base da API, sem barra no fim. Sem esquema,
@@ -153,6 +158,34 @@ pub struct Faixa {
     /// Fator linear do ReplayGain
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ganho: Option<f32>,
+    /// Bytes do arquivo original (0 = o servidor não diz)
+    #[serde(default)]
+    pub tamanho: u64,
+    /// Extensão do arquivo original, como veio
+    #[serde(default)]
+    pub sufixo: String,
+}
+
+/// O andamento de um download, visto (e cancelado) de outra thread.
+#[derive(Default)]
+pub struct Marcha {
+    recebido: AtomicU64,
+    /// 0 = o servidor não diz
+    total: AtomicU64,
+    cancelada: AtomicBool,
+}
+
+impl Marcha {
+    pub fn cancelar(&self) {
+        self.cancelada.store(true, Ordering::Relaxed);
+    }
+
+    /// `None` enquanto não se sabe o total.
+    pub fn porcento(&self) -> Option<u8> {
+        let total = self.total.load(Ordering::Relaxed);
+        let recebido = self.recebido.load(Ordering::Relaxed);
+        (total > 0).then(|| (recebido.min(total) * 100 / total) as u8)
+    }
 }
 
 pub struct Cliente {
@@ -239,8 +272,69 @@ impl Cliente {
         })
     }
 
+    /// Baixa a faixa para `destino`: o arquivo original ou, com `mp3`,
+    /// convertida pelo servidor. Só devolve `Ok` com ela inteira.
+    pub fn baixar(
+        &self,
+        faixa: &Faixa,
+        mp3: bool,
+        destino: &mut dyn Write,
+        marcha: &Marcha,
+    ) -> Result<(), Erro> {
+        let formato = if mp3 { "mp3" } else { "raw" };
+        let mut resposta = self.enviar("stream", &[("id", &faixa.id), ("format", formato)])?;
+        let tipo = resposta
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|t| t.to_str().ok())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        // O erro da API vem com HTTP 200 no lugar da música
+        let e_texto = tipo.starts_with("text/") || tipo.contains("json") || tipo.contains("xml");
+        if e_texto || !resposta.status().is_success() {
+            return Err(interpretar(resposta).err().unwrap_or(Erro::NaoSubsonic));
+        }
+        // Sem o tamanho anunciado, vale o que veio com a playlist (o do
+        // original: o da convertida é outro)
+        let esperado = resposta
+            .content_length()
+            .unwrap_or(if mp3 { 0 } else { faixa.tamanho });
+        marcha.recebido.store(0, Ordering::Relaxed);
+        marcha.total.store(esperado, Ordering::Relaxed);
+        let mut recebido = 0u64;
+        let mut bloco = vec![0u8; 64 * 1024];
+        loop {
+            if marcha.cancelada.load(Ordering::Relaxed) {
+                return Err(Erro::Cancelado);
+            }
+            let n = match resposta.read(&mut bloco) {
+                Ok(0) => break,
+                Ok(n) => n,
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(e) => return Err(erro_de_leitura(e)),
+            };
+            destino
+                .write_all(&bloco[..n])
+                .map_err(|e| Erro::Disco(e.to_string()))?;
+            recebido += n as u64;
+            marcha.recebido.store(recebido, Ordering::Relaxed);
+        }
+        if recebido == 0 || recebido < esperado {
+            return Err(Erro::SemConexao("o download parou no meio".into()));
+        }
+        Ok(())
+    }
+
     /// O conteúdo de `subsonic-response`, já conferido.
     fn chamar(&self, rota: &str, parametros: &[(&str, &str)]) -> Result<Conteudo, Erro> {
+        interpretar(self.enviar(rota, parametros)?)
+    }
+
+    fn enviar(
+        &self,
+        rota: &str,
+        parametros: &[(&str, &str)],
+    ) -> Result<reqwest::blocking::Response, Erro> {
         let conta = [
             ("u", self.usuario.as_str()),
             ("s", &self.credencial.sal),
@@ -255,8 +349,7 @@ impl Cliente {
             .form(&[&conta, parametros].concat())
             .send()
             .map_err(erro_de_rede)?;
-        let status = resposta.status();
-        if status.is_redirection() {
+        if resposta.status().is_redirection() {
             let destino = resposta
                 .headers()
                 .get(reqwest::header::LOCATION)
@@ -266,21 +359,26 @@ impl Cliente {
                 .unwrap_or_default();
             return Err(Erro::Redireciona(destino));
         }
-        let mut corpo = Vec::new();
-        resposta
-            .take(MAIOR_RESPOSTA)
-            .read_to_end(&mut corpo)
-            .map_err(erro_de_leitura)?;
-        // O erro da API vem com HTTP 200, mas há servidor que muda o status
-        let conteudo = serde_json::from_slice::<Envelope>(&corpo)
-            .unwrap_or_default()
-            .conteudo;
-        match conteudo.status.as_deref() {
-            Some("ok") => Ok(conteudo),
-            Some(_) => Err(recusa(&conteudo.error)),
-            None if status.is_success() || status.as_u16() == 404 => Err(Erro::NaoSubsonic),
-            None => Err(Erro::Http(status.as_u16())),
-        }
+        Ok(resposta)
+    }
+}
+
+fn interpretar(resposta: reqwest::blocking::Response) -> Result<Conteudo, Erro> {
+    let status = resposta.status();
+    let mut corpo = Vec::new();
+    resposta
+        .take(MAIOR_RESPOSTA)
+        .read_to_end(&mut corpo)
+        .map_err(erro_de_leitura)?;
+    // O erro da API vem com HTTP 200, mas há servidor que muda o status
+    let conteudo = serde_json::from_slice::<Envelope>(&corpo)
+        .unwrap_or_default()
+        .conteudo;
+    match conteudo.status.as_deref() {
+        Some("ok") => Ok(conteudo),
+        Some(_) => Err(recusa(&conteudo.error)),
+        None if status.is_success() || status.as_u16() == 404 => Err(Erro::NaoSubsonic),
+        None => Err(Erro::Http(status.as_u16())),
     }
 }
 
@@ -337,6 +435,8 @@ struct FaixaJson {
     duration: Value,
     created: Value,
     replay_gain: Value,
+    size: Value,
+    suffix: Value,
 }
 
 /// Texto que não é vazio; id numérico também serve.
@@ -369,6 +469,8 @@ fn faixa(f: FaixaJson) -> Option<Faixa> {
             ganho("trackGain").or(ganho("albumGain")),
             ganho("trackPeak").or(ganho("albumPeak")),
         ),
+        tamanho: f.size.as_u64().unwrap_or(0),
+        sufixo: texto(f.suffix).unwrap_or_default(),
         id,
     })
 }
@@ -629,6 +731,7 @@ mod tests {
         assert_eq!((f.numero, f.duracao), (2003, 215));
         assert_eq!(f.adicionado, 1_767_323_045);
         assert!((f.ganho.unwrap() - 0.5).abs() < 1e-3);
+        assert_eq!((f.tamanho, f.sufixo.as_str()), (4211, "opus"));
         // O que falta não derruba a lista
         let f = &p.faixas[1];
         assert_eq!((f.artista.as_deref(), f.duracao, f.ganho), (None, 0, None));
@@ -661,6 +764,192 @@ mod tests {
         assert_eq!(cliente(&s).0.playlist("b2"), Err(Erro::NaoSubsonic));
         let s = ServidorFalso::novo(|_| Resposta::ok(""));
         assert_eq!(cliente(&s).0.playlists(), Err(Erro::NaoSubsonic));
+    }
+
+    fn faixa_de(tamanho: usize) -> Faixa {
+        Faixa {
+            id: "b2/é&x".into(),
+            titulo: "A".into(),
+            artista: None,
+            album: None,
+            numero: 0,
+            duracao: 0,
+            adicionado: 0,
+            ganho: None,
+            tamanho: tamanho as u64,
+            sufixo: "opus".into(),
+        }
+    }
+
+    fn audio(corpo: &[u8]) -> Resposta {
+        Resposta::Http(200, vec!["Content-Type: audio/ogg".into()], corpo.to_vec())
+    }
+
+    #[test]
+    fn baixa_o_original_inteiro() {
+        let musica: Vec<u8> = (0..200_000u32).map(|i| i as u8).collect();
+        let corpo = musica.clone();
+        let s = ServidorFalso::novo(move |_| audio(&corpo));
+        let (c, credencial) = cliente(&s);
+        let marcha = Marcha::default();
+        assert_eq!(marcha.porcento(), None);
+        let mut destino = Vec::new();
+        c.baixar(&faixa_de(musica.len()), false, &mut destino, &marcha)
+            .unwrap();
+        assert!(destino == musica);
+        assert_eq!(marcha.porcento(), Some(100));
+
+        // Credencial só no corpo, também aqui
+        let p = &s.recebidos()[0];
+        assert_eq!(p.linha, "POST /rest/stream.view HTTP/1.1");
+        assert_eq!(p.campo("id"), Some("b2%2F%C3%A9%26x"));
+        assert_eq!(p.campo("format"), Some("raw"));
+        assert_eq!(p.campo("t"), Some(credencial.token.as_str()));
+        assert!(!p.cabecalhos.contains(&credencial.token));
+
+        c.baixar(&faixa_de(0), true, &mut Vec::new(), &marcha)
+            .unwrap();
+        assert_eq!(s.recebidos()[1].campo("format"), Some("mp3"));
+    }
+
+    /// Pela metade não é a faixa, venha a queda como vier.
+    #[test]
+    fn download_pela_metade_e_erro() {
+        let baixar = |resposta: fn() -> Resposta, faixa: Faixa, mp3| {
+            let s = ServidorFalso::novo(move |_| resposta());
+            let marcha = Marcha::default();
+            cliente(&s).0.baixar(&faixa, mp3, &mut Vec::new(), &marcha)
+        };
+        // A conexão cai antes do tamanho anunciado
+        assert!(matches!(
+            baixar(|| Resposta::Cortada(vec![7; 5000]), faixa_de(10_100), false),
+            Err(Erro::SemConexao(_))
+        ));
+        // Sem tamanho anunciado, vale o que a playlist disse
+        let sem_tamanho = || Resposta::SemTamanho(vec![7; 5000]);
+        assert!(matches!(
+            baixar(sem_tamanho, faixa_de(5001), false),
+            Err(Erro::SemConexao(_))
+        ));
+        assert_eq!(baixar(sem_tamanho, faixa_de(5000), false), Ok(()));
+        // O convertido tem outro tamanho, e o original pode ter mudado
+        assert_eq!(baixar(sem_tamanho, faixa_de(9000), true), Ok(()));
+        assert_eq!(baixar(|| audio(&[7; 5000]), faixa_de(9000), false), Ok(()));
+        assert!(matches!(
+            baixar(|| audio(&[]), faixa_de(0), false),
+            Err(Erro::SemConexao(_))
+        ));
+    }
+
+    /// O erro da API vem com HTTP 200 no lugar da música: não pode virar um
+    /// arquivo.
+    #[test]
+    fn resposta_que_nao_e_musica() {
+        let baixar = |resposta: fn() -> Resposta| {
+            let s = ServidorFalso::novo(move |_| resposta());
+            let mut destino = Vec::new();
+            let r = cliente(&s)
+                .0
+                .baixar(&faixa_de(9), false, &mut destino, &Marcha::default());
+            assert!(destino.is_empty());
+            r
+        };
+        assert_eq!(
+            baixar(|| Resposta::erro(70, "data not found")),
+            Err(Erro::NaoEncontrado)
+        );
+        assert_eq!(
+            baixar(|| Resposta::erro(40, "Wrong username or password")),
+            Err(Erro::Login)
+        );
+        assert_eq!(baixar(|| Resposta::ok("")), Err(Erro::NaoSubsonic));
+        assert_eq!(
+            baixar(|| Resposta::Http(
+                200,
+                vec!["Content-Type: text/html; charset=utf-8".into()],
+                b"<html>entre na rede</html>".to_vec()
+            )),
+            Err(Erro::NaoSubsonic)
+        );
+        assert_eq!(
+            baixar(|| Resposta::Http(502, vec![], b"x".to_vec())),
+            Err(Erro::Http(502))
+        );
+        assert_eq!(
+            baixar(|| Resposta::Http(302, vec!["Location: http://outro/rest/x".into()], vec![])),
+            Err(Erro::Redireciona("http://outro".into()))
+        );
+    }
+
+    /// O limite de tempo é para o servidor parado, não para o download
+    /// inteiro: 180 MB numa rede lenta levam minutos.
+    #[test]
+    fn download_lento_termina_e_o_parado_desiste() {
+        let s = ServidorFalso::novo(|_| Resposta::Lenta {
+            corpo: vec![7; 8000],
+            bloco: 1000,
+            pausa: Duration::from_millis(200),
+        });
+        let mut destino = Vec::new();
+        // 1,6 s no total, com o limite dos testes em 0,7 s
+        let r = cliente(&s)
+            .0
+            .baixar(&faixa_de(0), false, &mut destino, &Marcha::default());
+        assert_eq!((r, destino.len()), (Ok(()), 8 * 1000));
+
+        let s = ServidorFalso::novo(|_| Resposta::Lenta {
+            corpo: vec![7; 8000],
+            bloco: 1000,
+            pausa: Duration::from_secs(3),
+        });
+        let r = cliente(&s)
+            .0
+            .baixar(&faixa_de(0), false, &mut Vec::new(), &Marcha::default());
+        assert_eq!(r, Err(Erro::TempoEsgotado));
+    }
+
+    #[test]
+    fn download_para_quando_cancelado_ou_sem_disco() {
+        let lento = || {
+            ServidorFalso::novo(|_| Resposta::Lenta {
+                corpo: vec![7; 40000],
+                bloco: 1000,
+                pausa: Duration::from_millis(50),
+            })
+        };
+        let s = lento();
+        let (c, _) = cliente(&s);
+        let marcha = Marcha::default();
+        let mut destino = Vec::new();
+        let r = std::thread::scope(|t| {
+            t.spawn(|| {
+                for _ in 0..400 {
+                    if marcha.porcento().is_some_and(|p| p >= 10) {
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                marcha.cancelar();
+            });
+            c.baixar(&faixa_de(0), false, &mut destino, &marcha)
+        });
+        assert_eq!(r, Err(Erro::Cancelado));
+        assert!(destino.len() < 20_000, "{}", destino.len());
+
+        struct Cheio;
+        impl Write for Cheio {
+            fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+                Err(std::io::ErrorKind::StorageFull.into())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let s = lento();
+        let r = cliente(&s)
+            .0
+            .baixar(&faixa_de(0), false, &mut Cheio, &Marcha::default());
+        assert!(matches!(r, Err(Erro::Disco(_))), "{r:?}");
     }
 
     #[test]

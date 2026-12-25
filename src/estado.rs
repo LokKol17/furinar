@@ -196,6 +196,9 @@ pub(crate) struct EstadoAudio {
     /// e trocas de faixa: reabrir o dispositivo a cada vez recria o stream,
     /// a thread e os buffers do backend. Só é fechada no stop.
     pub(crate) saida: Option<MixerDeviceSink>,
+    /// No lugar da saída, nos testes: nada toca na caixa de som.
+    #[cfg(test)]
+    pub(crate) saida_falsa: Option<rodio::mixer::Mixer>,
     /// Amostras para o visualizador; só copia com o modo imersivo ligado.
     pub(crate) captura: visualizador::Captura,
     pub(crate) audio_player: Option<Player>,
@@ -276,6 +279,8 @@ pub(crate) struct EstadoAudio {
     /// O que está guardado dele: playlists abertas e dados das faixas.
     pub(crate) remotas: remotas::Remotas,
     pub(crate) abas_servidor: abas_servidor::EstadoAbas,
+    /// Downloads das faixas do servidor e a espera por elas.
+    pub(crate) baixador: baixador::EstadoBaixador,
     /// Tela de informações: faixa (chave) e candidatos da última busca.
     pub(crate) info_chave: Option<String>,
     pub(crate) info_candidatos: Vec<metadados::Candidato>,
@@ -319,6 +324,8 @@ impl Default for EstadoAudio {
     fn default() -> Self {
         Self {
             saida: None,
+            #[cfg(test)]
+            saida_falsa: None,
             audio_player: None,
             captura: visualizador::Captura::default(),
             duracao_de: None,
@@ -363,6 +370,7 @@ impl Default for EstadoAudio {
             servidor: servidor::EstadoServidor::default(),
             remotas: remotas::Remotas::default(),
             abas_servidor: abas_servidor::EstadoAbas::default(),
+            baixador: baixador::EstadoBaixador::default(),
             info_chave: None,
             info_candidatos: Vec::new(),
             revisao: Vec::new(),
@@ -450,6 +458,7 @@ pub(crate) fn salvar_configuracao(estado: &EstadoAudio) {
         lastfm_sessao: estado.contas.lastfm_sessao.clone(),
         lastfm_usuario: estado.lastfm_usuario.clone(),
         servidor: estado.servidor.salvo.clone(),
+        cache_servidor_mb: estado.baixador.limite_mb,
         replaygain: estado.replaygain,
         fundo_reativo: estado.fundo_reativo,
         volume: estado.volume_atual,

@@ -142,6 +142,10 @@ fn captura_modo_normal() {
     ui.set_shuffle_modo(modo("FURINAR_CAPTURA_SHUFFLE"));
     // Tocando: o indicador da linha atual aparece
     ui.set_tocando(true);
+    // FURINAR_CAPTURA_TEMPO=<texto>: no lugar do tempo ("Carregando… 43%")
+    if let Ok(texto) = std::env::var("FURINAR_CAPTURA_TEMPO") {
+        ui.set_texto_tempo(texto.into());
+    }
     // FURINAR_CAPTURA_TOAST=<texto>: aviso no rodapé
     if let Ok(texto) = std::env::var("FURINAR_CAPTURA_TOAST") {
         avisar(&ui, &texto);
@@ -167,6 +171,8 @@ fn captura_modo_normal() {
     if let Ok(texto) = std::env::var("FURINAR_CAPTURA_SERVIDOR") {
         let cartao = ui.global::<ServidorUi>();
         cartao.set_salvo(true);
+        cartao.set_cache_texto("Músicas do servidor guardadas neste computador: 1,3 GB".into());
+        cartao.set_cache_limite("Limite: 2 GB".into());
         cartao.set_dispensa_senha(true);
         cartao.set_endereco("https://musica.exemplo.com".into());
         cartao.set_usuario("furinar".into());
@@ -308,7 +314,14 @@ fn captura_modo_imersivo() {
         }
     }
 
-    let (largura, altura) = (1600u32, 900u32);
+    // FURINAR_CAPTURA_ALTURA=<px>: como na do modo normal
+    let (largura, altura) = (
+        1600u32,
+        std::env::var("FURINAR_CAPTURA_ALTURA")
+            .ok()
+            .and_then(|a| a.parse().ok())
+            .unwrap_or(900u32),
+    );
     let janela = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(Plataforma(janela.clone())))
         .expect("plataforma de teste");
@@ -361,7 +374,11 @@ fn captura_modo_imersivo() {
     });
     ui.set_letra_completa(ModelRc::new(VecModel::from(linhas)));
     ui.set_progresso(0.35);
-    ui.set_texto_tempo("01:14 / 03:31".into());
+    ui.set_texto_tempo(
+        std::env::var("FURINAR_CAPTURA_TEMPO")
+            .unwrap_or_else(|_| "01:14 / 03:31".into())
+            .into(),
+    );
     ui.set_imv_relogio("21:47".into());
     ui.set_imv_letra_progresso(0.45);
     ui.set_sono_texto("29:41".into());
@@ -369,6 +386,10 @@ fn captura_modo_imersivo() {
     ui.set_imv_proxima("Próxima faixa — Artista".into());
     // FURINAR_CAPTURA_CONFIG=1: configurações abertas
     if std::env::var_os("FURINAR_CAPTURA_CONFIG").is_some() {
+        let cartao = ui.global::<ServidorUi>();
+        cartao.set_salvo(true);
+        cartao.set_cache_texto("Músicas do servidor guardadas neste computador: 1,3 GB".into());
+        cartao.set_cache_limite("Limite: 2 GB".into());
         ui.set_crossfade_texto("Crossfade: 6 s".into());
         ui.set_fundo_global_nome("pixel-city.gif".into());
         ui.set_imv_config_aberta(true);
@@ -466,15 +487,9 @@ fn captura_modo_imersivo() {
     println!("captura em {}", saida.display());
 }
 
-/// Playlists do servidor na interface de verdade, com o servidor falso: a
-/// escolha, a aba, a reabertura do app sem rede, a playlist que muda e some.
-/// Manual porque precisa de fontes no sistema. Não toca no cofre (a
-/// credencial já está na mão) nem na configuração de quem roda.
-#[test]
-#[ignore = "monta a janela inteira"]
-fn fluxo_playlists_do_servidor() {
-    use crate::servidor_falso::{Resposta, ServidorFalso};
-    use slint::Model;
+/// Janela que não aparece, e a garantia de que a configuração de quem roda
+/// fica fora disto.
+fn preparar_janela() -> Rc<slint::platform::software_renderer::MinimalSoftwareWindow> {
     use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
     use slint::platform::{Platform, WindowAdapter};
 
@@ -485,14 +500,64 @@ fn fluxo_playlists_do_servidor() {
         }
     }
 
-    // A configuração vai para uma pasta de teste
     assert!(
         std::env::var("XDG_CONFIG_HOME").is_ok_and(|p| p.contains("furinar-teste")),
         "rode com XDG_CONFIG_HOME=<pasta com furinar-teste no nome>"
     );
-
     let janela = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(Plataforma(janela.clone()))).unwrap();
+    janela
+}
+
+/// Monta o app como o `main`, com a conta já conectada.
+fn app_de_teste(endereco: &str) -> (MainWindow, Rc<RefCell<EstadoAudio>>) {
+    let ui = MainWindow::new().unwrap();
+    aplicar_idioma("pt-br", &ui);
+    let mut e = EstadoAudio {
+        idioma: "pt-br".into(),
+        remotas: remotas::Remotas::carregar(),
+        ..Default::default()
+    };
+    e.servidor.salvo = Some(config::ServidorSalvo {
+        codigo: "c".into(),
+        endereco: endereco.into(),
+        usuario: "ana".into(),
+        no_cofre: false,
+    });
+    e.servidor.credencial = Some(subsonic::Credencial::da_senha("s3nh4-de-teste"));
+    e.pastas
+        .push(PastaMusical::especial(Tipo::Favoritas, Ordem::Padrao));
+    e.pastas
+        .push(PastaMusical::especial(Tipo::MaisTocadas, Ordem::Padrao));
+    e.pastas.push(PastaMusical::pasta(fixture("")));
+    abas_servidor::carregar_abas(&mut e);
+    e.aba_visivel = ESPECIAIS;
+    e.baixador.cache = Some(cache_faixas::Cache::novo(
+        config::config_path().with_file_name("faixas"),
+    ));
+    servidor::publicar(&e, &ui);
+    garantir_pasta_carregada(&mut e, ESPECIAIS);
+    atualizar_abas(&e, &ui);
+    atualizar_lista(&mut e, &ui);
+    let estado = Rc::new(RefCell::new(e));
+    listas::ligar(&ui, &estado);
+    reproducao::ligar(&ui, &estado);
+    servidor::ligar(&ui, &estado);
+    abas_servidor::ligar(&ui, &estado);
+    baixador::ligar(&ui, &estado);
+    (ui, estado)
+}
+
+/// Playlists do servidor na interface de verdade, com o servidor falso: a
+/// escolha, a aba, a reabertura do app sem rede, a playlist que muda e some.
+/// Manual porque precisa de fontes no sistema. Não toca no cofre (a
+/// credencial já está na mão) nem na configuração de quem roda.
+#[test]
+#[ignore = "monta a janela inteira"]
+fn fluxo_playlists_do_servidor() {
+    use crate::servidor_falso::{Resposta, ServidorFalso};
+    use slint::Model;
+    preparar_janela();
 
     /// O que o servidor tem em cada momento do teste.
     #[derive(Clone, Copy, PartialEq)]
@@ -532,41 +597,6 @@ fn fluxo_playlists_do_servidor() {
         })
     };
 
-    /// Monta o app como o `main`, com a conta já conectada.
-    fn abrir_app(endereco: &str) -> (MainWindow, Rc<RefCell<EstadoAudio>>) {
-        let ui = MainWindow::new().unwrap();
-        aplicar_idioma("pt-br", &ui);
-        let mut e = EstadoAudio {
-            idioma: "pt-br".into(),
-            remotas: remotas::Remotas::carregar(),
-            ..Default::default()
-        };
-        e.servidor.salvo = Some(config::ServidorSalvo {
-            codigo: "c".into(),
-            endereco: endereco.into(),
-            usuario: "ana".into(),
-            no_cofre: false,
-        });
-        e.servidor.credencial = Some(subsonic::Credencial::da_senha("s3nh4-de-teste"));
-        e.pastas
-            .push(PastaMusical::especial(Tipo::Favoritas, Ordem::Padrao));
-        e.pastas
-            .push(PastaMusical::especial(Tipo::MaisTocadas, Ordem::Padrao));
-        e.pastas.push(PastaMusical::pasta(fixture("")));
-        abas_servidor::carregar_abas(&mut e);
-        e.aba_visivel = ESPECIAIS;
-        servidor::publicar(&e, &ui);
-        garantir_pasta_carregada(&mut e, ESPECIAIS);
-        atualizar_abas(&e, &ui);
-        atualizar_lista(&mut e, &ui);
-        let estado = Rc::new(RefCell::new(e));
-        listas::ligar(&ui, &estado);
-        reproducao::ligar(&ui, &estado);
-        servidor::ligar(&ui, &estado);
-        abas_servidor::ligar(&ui, &estado);
-        (ui, estado)
-    }
-
     /// Roda o timer do app até `pronto` (ou desiste).
     fn esperar(
         ui: &MainWindow,
@@ -600,7 +630,7 @@ fn fluxo_playlists_do_servidor() {
     };
 
     // A escolha: carregando, depois em ordem de nome
-    let (ui, estado) = abrir_app(&servidor.endereco);
+    let (ui, estado) = app_de_teste(&servidor.endereco);
     let locais = textos(&ui);
     let srv = ui.global::<ServidorUi>();
     srv.invoke_escolher();
@@ -639,23 +669,13 @@ fn fluxo_playlists_do_servidor() {
     abas_servidor::processar(&mut estado.borrow_mut(), &ui);
     assert!(estado.borrow().pastas[3].tracks.len() == 2 && buscas() == antes);
 
-    // Tocar ainda não dá: avisa pelo nome, e o player não fica preso
-    ui.invoke_musica_selecionada(0);
-    assert!(
-        ui.get_toast_texto().contains("“A”"),
-        "{}",
-        ui.get_toast_texto()
-    );
-    assert!(estado.borrow().audio_player.is_none());
-    atualizar_progresso(&mut estado.borrow_mut(), &ui);
-    assert_eq!(estado.borrow().indice_atual, Some(0));
     ui.invoke_favorita_alternada(1);
     drop((ui, estado));
 
     // Reabrir sem rede: as faixas estão lá antes de qualquer resposta, e o
     // aviso só vem depois
     *momento.lock().unwrap() = Momento::Fora;
-    let (ui, estado) = abrir_app(&servidor.endereco);
+    let (ui, estado) = app_de_teste(&servidor.endereco);
     assert_eq!(abas(&ui), ["Água", "Zen"]);
     ui.invoke_aba_selecionada(3);
     assert_eq!(textos(&ui), ["A", "B"]);
@@ -724,5 +744,241 @@ fn fluxo_playlists_do_servidor() {
             assert!(!r.linha.contains(token) && !r.linha.contains('?'));
             assert!(!r.corpo.contains("s3nh4"));
         }
+    }
+}
+
+/// WAV mudo: mono, 8 kHz, 16 bits.
+fn wav(segundos: u32) -> Vec<u8> {
+    let dados = segundos * 16_000;
+    let mut w = b"RIFF".to_vec();
+    w.extend((36 + dados).to_le_bytes());
+    w.extend(b"WAVEfmt ");
+    for n in [16u32, 0x0001_0001, 8000, 16_000, 0x0010_0002] {
+        w.extend(n.to_le_bytes());
+    }
+    w.extend(b"data");
+    w.extend(dados.to_le_bytes());
+    w.resize(44 + dados as usize, 0);
+    w
+}
+
+/// Tocar do servidor, na interface de verdade e com o servidor falso:
+/// esperar, pausar esperando, emendar com a próxima, pular a que sumiu, pedir
+/// convertida a que não abre, ficar sem rede e voltar. O som vai para um
+/// mixer que ninguém ouve. Manual, como o das playlists.
+#[test]
+#[ignore = "monta a janela inteira"]
+fn fluxo_tocar_do_servidor() {
+    use crate::servidor_falso::{Resposta, ServidorFalso};
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let janela = preparar_janela();
+    janela.set_size(slint::PhysicalSize::new(660, 734));
+    let no_ar = Arc::new(AtomicBool::new(true));
+    let servidor = {
+        let no_ar = no_ar.clone();
+        ServidorFalso::novo(move |r| {
+            if !no_ar.load(Ordering::Relaxed) {
+                return Resposta::Http(502, vec![], vec![]);
+            }
+            if r.linha.contains("getPlaylist") {
+                return Resposta::ok(
+                    r#","playlist":{"id":"p1","name":"Água","entry":[
+                    {"id":"a","title":"Lenta","suffix":"wav","size":80044,"duration":5},
+                    {"id":"b","title":"Opus","suffix":"opus","size":16850,"duration":2},
+                    {"id":"s","title":"Sumida","suffix":"mp3","size":9,"duration":9},
+                    {"id":"r","title":"Estranha","suffix":"flac","size":5000,"duration":9},
+                    {"id":"d","title":"Última","suffix":"m4a","size":1778,"duration":1}]}"#,
+                );
+            }
+            let arquivo = |nome: &str| fs::read(fixture(nome)).unwrap();
+            let musica = |nome: &str| {
+                Resposta::Http(200, vec!["Content-Type: audio/x".into()], arquivo(nome))
+            };
+            match (r.campo("id").unwrap(), r.campo("format").unwrap()) {
+                ("a", _) => Resposta::Lenta {
+                    corpo: wav(5),
+                    bloco: 10_000,
+                    pausa: Duration::from_millis(80),
+                },
+                ("b", _) => musica("tone.opus"),
+                ("s", _) => Resposta::erro(70, "data not found"),
+                // O original não é de nada que o Furinar conheça
+                ("r", "raw") => {
+                    Resposta::Http(200, vec!["Content-Type: audio/flac".into()], vec![9; 5000])
+                }
+                ("r", _) => musica("tone.mp3"),
+                _ => musica("tone.m4a"),
+            }
+        })
+    };
+
+    let (ui, estado) = app_de_teste(&servidor.endereco);
+    // Alguém tem que consumir o som, umas 2 vezes mais rápido que o normal
+    let tocar = Arc::new(AtomicBool::new(true));
+    {
+        let taxa = std::num::NonZero::new(48_000).unwrap();
+        let (mixer, mut fonte) = rodio::mixer::mixer(std::num::NonZero::new(2).unwrap(), taxa);
+        estado.borrow_mut().saida_falsa = Some(mixer);
+        let tocar = tocar.clone();
+        std::thread::spawn(move || {
+            while tocar.load(Ordering::Relaxed) {
+                for _ in 0..4800 {
+                    fonte.next();
+                }
+                std::thread::sleep(Duration::from_millis(25));
+            }
+        });
+    }
+    let quadro = || {
+        let mut e = estado.borrow_mut();
+        atualizar_progresso(&mut e, &ui);
+        abas_servidor::processar(&mut e, &ui);
+        baixador::processar(&mut e, &ui);
+    };
+    let ate = |que: &str, pronto: &dyn Fn() -> bool| {
+        // Folga para a faixa que não abre: a conferência chama o ffmpeg, que
+        // com o disco ocupado leva segundos para subir
+        for _ in 0..3000 {
+            quadro();
+            if pronto() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        panic!(
+            "não aconteceu: {que} (faixa {:?}, tempo {}, aviso {})",
+            estado.borrow().indice_atual,
+            ui.get_texto_tempo(),
+            ui.get_toast_texto()
+        );
+    };
+    let atual = || estado.borrow().indice_atual;
+    let com_player = || estado.borrow().audio_player.is_some();
+    let pausado = || {
+        let e = estado.borrow();
+        e.audio_player.as_ref().is_some_and(|p| p.is_paused())
+    };
+    let pedidos = |id: &str| {
+        let r = servidor.recebidos();
+        r.iter()
+            .filter(|r| r.linha.contains("stream") && r.campo("id") == Some(id))
+            .count()
+    };
+    let carregando = || ui.get_texto_tempo().starts_with("Carregando…");
+
+    ui.global::<ServidorUi>().invoke_abrir_playlist("p1".into());
+    ate("faixas", &|| estado.borrow().pastas[3].tracks.len() == 5);
+
+    // Clicou: espera com o andamento à vista, e o botão já é o de pausa
+    ui.invoke_musica_selecionada(0);
+    assert!(carregando() && ui.get_tocando() && !com_player());
+    ate("porcentagem", &|| {
+        carregando() && ui.get_texto_tempo().ends_with('%')
+    });
+    // Pausar esperando: chega e fica pausada
+    ui.invoke_play_pause();
+    assert!(!ui.get_tocando() && carregando());
+    ate("chegar pausada", &com_player);
+    assert!(pausado() && !ui.get_tocando() && !carregando());
+    assert_eq!(pedidos("b"), 0, "pausada não adianta a próxima");
+    // A capa sai do arquivo do cache
+    let caminho = faixa_imersiva(&estado.borrow()).unwrap().caminho;
+    assert!(caminho.is_file(), "{}", caminho.display());
+
+    // Tocando, a próxima vem e emenda: o player nunca some
+    ui.invoke_play_pause();
+    assert!(ui.get_tocando());
+    ate("a próxima na fila do player", &|| {
+        estado.borrow().engatilhada.is_some()
+    });
+    ate("emenda com a segunda", &|| {
+        assert!(com_player() && !carregando());
+        atual() == Some(1)
+    });
+    assert_eq!((pedidos("a"), pedidos("b")), (1, 1));
+
+    // A terceira sumiu do servidor: avisa e segue. A quarta não abre: vem
+    // convertida
+    ate("pular a que sumiu", &|| atual() == Some(3));
+    assert!(ui.get_toast_texto().contains("“Sumida”"));
+    ate("tocar a convertida", &com_player);
+    assert_eq!(pedidos("r"), 2);
+    let ultimo = servidor.recebidos();
+    assert!(ultimo.iter().any(|r| r.campo("format") == Some("mp3")));
+    ate("a última e o fim", &|| {
+        atual() == Some(4) && !com_player() && !ui.get_tocando() && !carregando()
+    });
+
+    // Sem rede: o que está guardado toca, o resto avisa e fica parado nele
+    fs::remove_dir_all(config::config_path().with_file_name("faixas")).unwrap();
+    ui.invoke_musica_selecionada(1);
+    ate("baixar de novo", &com_player);
+    ui.invoke_play_pause();
+    no_ar.store(false, Ordering::Relaxed);
+    ui.invoke_musica_selecionada(1);
+    assert!(com_player() && ui.get_tocando());
+    ui.invoke_musica_selecionada(4);
+    ate("aviso sem rede", &|| ui.get_toast_texto().contains("502"));
+    assert!(ui.get_toast_texto().contains("“Última”"));
+    assert!(!com_player() && !ui.get_tocando() && !carregando());
+    assert_eq!(atual(), Some(4), "não pode sair pulando a playlist");
+    // A rede voltou: o Play tenta de novo
+    no_ar.store(true, Ordering::Relaxed);
+    ui.invoke_play_pause();
+    assert!(carregando());
+    ate("tocar depois que voltou", &com_player);
+
+    // Largar no meio: outra faixa, uma local, e o Stop
+    let faixas = config::config_path().with_file_name("faixas");
+    fs::remove_dir_all(&faixas).unwrap();
+    ui.invoke_musica_selecionada(0);
+    assert!(carregando());
+    ui.invoke_aba_selecionada(2);
+    ui.invoke_musica_selecionada(0);
+    assert!(com_player() && !carregando());
+    assert_eq!(estado.borrow().pasta_reproducao, Some(2));
+    ui.invoke_aba_selecionada(3);
+    ui.invoke_musica_selecionada(0);
+    assert!(carregando());
+    stop_music(&mut estado.borrow_mut(), &ui);
+    assert!(!carregando() && !ui.get_tocando());
+    for _ in 0..80 {
+        quadro();
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(!com_player(), "o Stop não pode ser desfeito pelo download");
+    let sobrou = fs::read_dir(&faixas).map_or(0, |d| d.count());
+    assert_eq!(sobrou, 0, "download largado deixou arquivo");
+
+    // A linha do cache, e remover o servidor com a faixa a caminho
+    let cartao = ui.global::<ServidorUi>();
+    ui.invoke_musica_selecionada(1);
+    ate("tocar a segunda", &com_player);
+    // Abrir as configurações é o que manda medir
+    ui.show().unwrap();
+    ui.set_config_aberta(true);
+    janela.request_redraw();
+    janela.draw_if_needed(|r| {
+        let mut lixo = vec![slint::Rgb8Pixel::default(); 660 * 734];
+        r.render(&mut lixo, 660);
+    });
+    ate("medida", &|| {
+        ui.global::<ServidorUi>().get_cache_texto().contains("1 MB")
+    });
+    assert_eq!(cartao.get_cache_limite(), "Limite: 2 GB");
+    cartao.invoke_mudar_limite();
+    assert_eq!(cartao.get_cache_limite(), "Limite: 5 GB");
+    assert_eq!(AppConfig::carregar().cache_servidor_mb, 5120);
+    ui.invoke_musica_selecionada(0);
+    assert!(carregando());
+    abas_servidor::conta_removida(&mut estado.borrow_mut(), &ui);
+    baixador::conta_removida(&mut estado.borrow_mut(), &ui);
+    assert!(!carregando() && !ui.get_tocando());
+    tocar.store(false, Ordering::Relaxed);
+
+    // Nada que prove a conta numa URL
+    for r in servidor.recebidos() {
+        assert!(!r.linha.contains('?') && !r.corpo.contains("s3nh4"));
     }
 }

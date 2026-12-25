@@ -166,10 +166,30 @@ pub fn pt_br() -> Translations {
     t.insert("srv_tracks", "{n} faixas");
     t.insert("srv_track_one", "1 faixa");
     t.insert("srv_by", "de {u}");
+    t.insert("play_srv_offline", "Sem resposta do servidor: “{nome}”");
+    t.insert("play_srv_gone", "Não está mais no servidor: “{nome}”");
+    t.insert("play_srv_refused", "O servidor recusou “{nome}”");
     t.insert(
-        "play_remote",
-        "“{nome}” está no servidor de música, e o Furinar ainda não toca de lá.",
+        "play_srv_account",
+        "De um servidor que não está cadastrado: “{nome}”",
     );
+    t.insert(
+        "play_srv_login",
+        "Entre de novo no servidor para tocar “{nome}”",
+    );
+    t.insert(
+        "play_srv_disk",
+        "Sem espaço ou permissão no disco para “{nome}”",
+    );
+    t.insert("play_srv_http", "O servidor deu erro ({n}): “{nome}”");
+    t.insert("play_srv_odd", "Resposta inesperada do servidor: “{nome}”");
+    t.insert("srv_track_loading", "Carregando…");
+    t.insert(
+        "srv_cache",
+        "Músicas do servidor guardadas neste computador: {uso}",
+    );
+    t.insert("srv_cache_limit", "Limite: {limite}");
+    t.insert("srv_cache_clear", "Limpar");
     t.insert(
         "tags_remote",
         "A faixa está no servidor: fica só como correção do Furinar.",
@@ -577,10 +597,27 @@ pub fn en() -> Translations {
     t.insert("srv_tracks", "{n} tracks");
     t.insert("srv_track_one", "1 track");
     t.insert("srv_by", "by {u}");
+    t.insert("play_srv_offline", "No answer from the server: “{nome}”");
+    t.insert("play_srv_gone", "No longer on the server: “{nome}”");
+    t.insert("play_srv_refused", "The server refused “{nome}”");
     t.insert(
-        "play_remote",
-        "“{nome}” is on the music server, and Furinar can't play from it yet.",
+        "play_srv_account",
+        "From a server that isn't set up: “{nome}”",
     );
+    t.insert(
+        "play_srv_login",
+        "Sign in to the server again to play “{nome}”",
+    );
+    t.insert("play_srv_disk", "No disk space or permission for “{nome}”");
+    t.insert("play_srv_http", "Server error ({n}): “{nome}”");
+    t.insert(
+        "play_srv_odd",
+        "Unexpected answer from the server: “{nome}”",
+    );
+    t.insert("srv_track_loading", "Loading…");
+    t.insert("srv_cache", "Server music kept on this computer: {uso}");
+    t.insert("srv_cache_limit", "Limit: {limite}");
+    t.insert("srv_cache_clear", "Clear");
     t.insert(
         "tags_remote",
         "The track is on the server: this stays as a Furinar-only fix.",

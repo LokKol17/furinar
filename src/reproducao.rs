@@ -46,7 +46,11 @@ pub(crate) fn carregar_letra(
             lrc::palavras_lrc(&conteudo),
         ),
         None => (
-            letras_web::do_cache(&chave).unwrap_or_else(|| lrc::letra_embutida(caminho_faixa)),
+            letras_web::do_cache(&chave).unwrap_or_else(|| {
+                // A do servidor está dentro do arquivo do cache
+                baixador::arquivo(estado, caminho_faixa)
+                    .map_or(lrc::Letra::Livre(Vec::new()), |a| lrc::letra_embutida(&a))
+            }),
             Vec::new(),
         ),
     };
@@ -328,18 +332,24 @@ pub(crate) fn abrir_fonte(
     ganho: f32,
     entrada: Duration,
 ) -> Option<(Fonte, u64, transicao::Controle)> {
-    let extensao = caminho
+    // A faixa do servidor toca do cache; `caminho` continua sendo a
+    // identidade dela
+    let arquivo = baixador::arquivo(estado, caminho)?;
+    if arquivo != caminho {
+        cache_faixas::marcar_uso(&arquivo);
+    }
+    let extensao = arquivo
         .extension()
         .and_then(|e| e.to_str())
         .unwrap_or("")
         .to_lowercase();
-    let decodificador = Decodificado::abrir(caminho)?;
+    let decodificador = Decodificado::abrir(&arquivo)?;
 
     // Seek na mesma faixa: a duração já é conhecida
     let total_secs = if estado.duracao_de.as_deref() == Some(caminho) {
         estado.duracao_total_secs
     } else if extensao == "mp3" {
-        mp3_duration::from_path(caminho)
+        mp3_duration::from_path(&arquivo)
             .map(|d| d.as_secs())
             .unwrap_or_else(|_| {
                 decodificador
@@ -353,6 +363,11 @@ pub(crate) fn abrir_fonte(
             .map(|d| d.as_secs())
             .unwrap_or(0)
     };
+    // Sem duração no arquivo, a do servidor: com zero a faixa não acabaria
+    let total_secs = match estado.remotas.origem(&chave_caminho(caminho)) {
+        Some(faixa) if total_secs == 0 => u64::from(faixa.duracao),
+        _ => total_secs,
+    };
 
     let controle = transicao::Controle::default();
     let fonte = visualizador::Espiao::new(
@@ -365,7 +380,7 @@ pub(crate) fn abrir_fonte(
 /// Por que a faixa não abriu (chave de tradução `play_*`).
 fn motivo_falha(caminho: &Path) -> &'static str {
     if remotas::e_remota(&chave_caminho(caminho)) {
-        "play_remote"
+        "play_unsupported"
     } else if !caminho.exists() {
         "play_missing"
     } else if ffmpeg::so_com_ffmpeg(caminho) && !ffmpeg::disponivel() {
@@ -398,6 +413,10 @@ fn avisar_falha(estado: &EstadoAudio, ui: &MainWindow, caminho: &Path, motivo: &
 
 /// Mixer da saída de áudio, abrindo o dispositivo se preciso.
 pub(crate) fn mixer(estado: &mut EstadoAudio) -> Option<&rodio::mixer::Mixer> {
+    #[cfg(test)]
+    if estado.saida_falsa.is_some() {
+        return estado.saida_falsa.as_ref();
+    }
     if estado.saida.is_none() {
         estado.saida = DeviceSinkBuilder::open_default_sink().ok();
         // Abrir o dispositivo carrega o código das bibliotecas de áudio
@@ -432,6 +451,14 @@ pub(crate) fn executar_seek(
     }
     estado.transicao_feita = false;
 
+    let chave = chave_caminho(&caminho_completo);
+    baixador::largar_espera(estado, &chave);
+    let remota = remotas::e_remota(&chave);
+    if remota && baixador::arquivo(estado, &caminho_completo).is_none() {
+        baixador::esperar(estado, ui, &chave, alvo_secs, pausado);
+        return;
+    }
+
     let ganho = ganho_de(
         estado,
         estado.pasta_reproducao.unwrap_or(0),
@@ -440,6 +467,9 @@ pub(crate) fn executar_seek(
     let Some((fonte, total_secs, controle)) =
         abrir_fonte(estado, &caminho_completo, ganho, Duration::ZERO)
     else {
+        if remota {
+            baixador::descartar(estado, &chave);
+        }
         avisar_falha(
             estado,
             ui,
@@ -471,6 +501,7 @@ pub(crate) fn executar_seek(
     estado.tempo_decorrido = alvo_secs as f64;
     estado.ultimo_segundo = alvo_secs;
     estado.audio_player = Some(sink);
+    baixador::tocou(estado);
 
     publicar_tempo(estado, ui);
     publicar_play_pause(estado, ui, !pausado);
@@ -485,6 +516,10 @@ pub(crate) fn publicar_tempo(estado: &EstadoAudio, ui: &MainWindow) {
     } else {
         0.0
     });
+    if let Some(texto) = baixador::texto_da_espera(estado) {
+        ui.set_texto_tempo(texto.into());
+        return;
+    }
     let com_horas = total >= 3600;
     ui.set_texto_tempo(
         format!(
@@ -606,6 +641,7 @@ pub(crate) fn assumir_faixa(
     estado.tempo_decorrido = 0.0;
     estado.ultimo_segundo = 0;
     estado.transicao_feita = false;
+    baixador::tocou(estado);
     publicar_tempo(estado, ui);
     atualizar_imersivo(estado, ui);
     atualizar_fila(estado);
@@ -632,6 +668,10 @@ pub(crate) fn efeito_seek(tem_player: bool, tem_faixa: bool) -> EfeitoSeek {
 
 /// Reposiciona a faixa mantendo o estado de pausa.
 pub(crate) fn seek_mantendo_pausa(estado: &mut EstadoAudio, ui: &MainWindow, alvo_secs: u64) {
+    if baixador::mover_espera(estado, alvo_secs) {
+        publicar_tempo(estado, ui);
+        return;
+    }
     let Some(estava_pausado) = estado.audio_player.as_ref().map(|sink| sink.is_paused()) else {
         // Sem faixa carregada não há o que reposicionar
         return;
@@ -643,7 +683,7 @@ pub(crate) fn seek_mantendo_pausa(estado: &mut EstadoAudio, ui: &MainWindow, alv
 /// com faixa (Stop ou recém-aberto), carrega e toca dali.
 pub(crate) fn seek_pedido(estado: &mut EstadoAudio, ui: &MainWindow, alvo_secs: u64) {
     match efeito_seek(
-        estado.audio_player.is_some(),
+        estado.audio_player.is_some() || baixador::esperando(estado).is_some(),
         estado.arquivo_atual.is_some(),
     ) {
         EfeitoSeek::ManterEstado => seek_mantendo_pausa(estado, ui, alvo_secs),
@@ -739,6 +779,10 @@ pub(crate) fn tocar_anterior(estado: &mut EstadoAudio, ui: &MainWindow) {
 }
 
 pub(crate) fn alternar_play_pause(estado: &mut EstadoAudio, ui: &MainWindow) {
+    if baixador::esperando(estado) == Some(false) {
+        pausar(estado, ui);
+        return;
+    }
     match &estado.audio_player {
         Some(sink) if sink.is_paused() => {
             sink.play();
@@ -756,6 +800,10 @@ pub(crate) fn pausar(estado: &mut EstadoAudio, ui: &MainWindow) {
         sink.pause();
         publicar_play_pause(estado, ui, false);
     }
+    if baixador::esperando(estado) == Some(false) {
+        baixador::pausar_espera(estado, true);
+        publicar_play_pause(estado, ui, false);
+    }
     // A anterior do crossfade não fica tocando sozinha
     if let Some(saindo) = estado.saindo.take() {
         saindo.stop();
@@ -765,6 +813,11 @@ pub(crate) fn pausar(estado: &mut EstadoAudio, ui: &MainWindow) {
 /// Play: continua o player pausado, ou carrega a faixa que ficou selecionada
 /// (Stop, ou o app recém-aberto) a partir de onde ela estava.
 pub(crate) fn retomar(estado: &mut EstadoAudio, ui: &MainWindow) {
+    if baixador::esperando(estado).is_some() {
+        baixador::pausar_espera(estado, false);
+        publicar_play_pause(estado, ui, true);
+        return;
+    }
     match &estado.audio_player {
         Some(sink) if sink.is_paused() => {
             sink.play();
@@ -781,6 +834,7 @@ pub(crate) fn retomar(estado: &mut EstadoAudio, ui: &MainWindow) {
 }
 
 pub(crate) fn stop_music(estado: &mut EstadoAudio, ui: &MainWindow) {
+    baixador::cancelar(estado);
     estado.audio_player = None;
     estado.saindo = None;
     if let Some(e) = estado.engatilhada.take() {
@@ -1427,7 +1481,7 @@ mod tests {
     fn faixa_do_servidor_nao_abre_como_arquivo() {
         let chave = Path::new("subsonic://1a2b3c4d/x");
         assert!(Decodificado::abrir(chave).is_none());
-        assert_eq!(motivo_falha(chave), "play_remote");
+        assert_eq!(motivo_falha(chave), "play_unsupported");
         assert_eq!(motivo_falha(Path::new("/nao/existe.mp3")), "play_missing");
     }
 

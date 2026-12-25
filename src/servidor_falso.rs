@@ -30,6 +30,15 @@ pub enum Resposta {
     Http(u16, Vec<String>, Vec<u8>),
     /// Anuncia um corpo maior do que manda e derruba a conexão
     Cortada(Vec<u8>),
+    /// Áudio sem dizer o tamanho: acaba quando a conexão fecha
+    SemTamanho(Vec<u8>),
+    /// Áudio que vem de `bloco` em `bloco` bytes, com uma pausa depois de
+    /// cada um
+    Lenta {
+        corpo: Vec<u8>,
+        bloco: usize,
+        pausa: Duration,
+    },
     /// Aceita o pedido e nunca responde (até o cliente desistir)
     Muda,
 }
@@ -141,6 +150,28 @@ fn atender(
                 corpo.len() * 2 + 100
             )?;
             c.write_all(&corpo)?;
+        }
+        Resposta::SemTamanho(corpo) => {
+            write!(
+                c,
+                "HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nConnection: close\r\n\r\n"
+            )?;
+            c.write_all(&corpo)?;
+        }
+        Resposta::Lenta {
+            corpo,
+            bloco,
+            pausa,
+        } => {
+            write!(
+                c,
+                "HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                corpo.len()
+            )?;
+            for parte in corpo.chunks(bloco) {
+                c.write_all(parte)?;
+                std::thread::sleep(pausa);
+            }
         }
         Resposta::Muda => {
             // Volta quando o cliente fecha (ou no tempo limite de leitura)

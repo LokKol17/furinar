@@ -50,6 +50,7 @@ The palette — deep navy, cyan, and gold (or baby blue and pearl white in light
 - **Per-tab sorting**: title, artist, album, duration, recently added or most played — plus an **audio only / video only** filter in tabs that have videos
 - **Favorites** (star or `F`) and **Most played**, fixed tabs gathering tracks from every folder
 - **Playlists**, each in its own tab: add songs from the right-click menu, the `+` that shows on a hovered row or the button next to the star in fullscreen; reorder, rename and delete them. They're plain `.m3u8` files that other players open, and `.m3u`/`.m3u8` playlists can be imported
+- **Music server** (Navidrome, Gonic or another one with the Subsonic API): server playlists as tabs, next to your folders. Tracks are downloaded in their original format and kept (up to 2 GB, adjustable), so what you've played also plays offline. Connect in Settings › "Music server", then open playlists from the tabs' `+` › "From the server…"
 
 ### Lyrics
 - `.lrc` next to the track, scrolling with the music — click a line to jump there
@@ -215,6 +216,7 @@ Everything can be turned off; only the lyrics lookup starts on in new installs:
 | ListenBrainz / Last.fm | Scrobbling | tracks you listened to | With a token/account set up |
 | Discord | Profile status | current track (local, through the app's IPC) | "Show what's playing on Discord" on |
 | Deezer | Cover art for the Discord status | title, artist | Same option, once per track without a MusicBrainz match |
+| Your music server | Playlists and tracks | username and token, and what you open or play | With the server set up |
 | GitHub | New version notice | — | On startup (off for package installs) |
 
 For **Last.fm**: create an "API account" at [last.fm/api/account/create](https://www.last.fm/api/account/create), paste the key and secret in Settings, click **Connect Last.fm**, authorize in the browser, then click **Finish connecting**. For **ListenBrainz**, the token from [listenbrainz.org/settings](https://listenbrainz.org/settings/) is enough.
@@ -228,11 +230,12 @@ Stored in `~/.config/furinar/` on Linux and in `%APPDATA%\Furinar` on Windows (o
 | `furinar_biblioteca.json` | Favorites and play counts |
 | `furinar_metadados.json` | Fixes accepted from the web or made by hand (applied over the tags) |
 | `furinar_scrobbles.json` | Listens waiting for a connection to be sent |
+| `furinar_remotas.json` | Open server playlists and their track info |
 | `playlists/` | Your playlists, one `.m3u8` each |
 
-Caches (safe to delete) live in `~/.cache/furinar/` or `%LOCALAPPDATA%\furinar\`: cover thumbnails (up to 64 MB), downloaded covers and lyrics.
+Caches (safe to delete) live in `~/.cache/furinar/` or `%LOCALAPPDATA%\furinar\`: cover thumbnails (up to 64 MB), downloaded covers and lyrics, and tracks from the music server (up to 2 GB, adjustable).
 
-The ListenBrainz token and the Last.fm secret are stored as plain text in `furinar_config.json` — treat the file as personal.
+The ListenBrainz token and the Last.fm secret are stored as plain text in `furinar_config.json` — treat the file as personal. The music server password isn't stored: only a token, in the system's password vault. On a server without HTTPS, the token crosses the network in the clear.
 
 ## 🛠️ For developers
 

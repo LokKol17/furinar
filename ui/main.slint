@@ -1571,7 +1571,10 @@ export component MainWindow inherits Window {
         background: #00000060;
         // Entra com fade e o cartão crescendo um pouco (a saída é imediata)
         property <bool> aparecer: false;
-        init => { self.aparecer = true; }
+        init => {
+            self.aparecer = true;
+            ServidorUi.medir_cache();
+        }
         opacity: self.aparecer ? 1 : 0;
         animate opacity { duration: 160ms; easing: ease-out; }
 
@@ -1890,6 +1893,29 @@ export component MainWindow inherits Window {
                         color: Tema.texto;
                         font-size: 12px;
                         wrap: word-wrap;
+                    }
+                    if ServidorUi.cache_texto != "": VerticalLayout {
+                        spacing: 8px;
+
+                        Text {
+                            text: ServidorUi.cache_texto;
+                            color: Tema.texto;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 8px;
+
+                            BotaoTexto {
+                                texto: ServidorUi.cache_limite;
+                                clicado => { ServidorUi.mudar_limite(); }
+                            }
+                            BotaoTexto {
+                                texto: I18n.srv_cache_clear;
+                                clicado => { ServidorUi.limpar_cache(); }
+                            }
+                        }
                     }
                     Text {
                         text: I18n.srv_desc;

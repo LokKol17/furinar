@@ -1021,6 +1021,7 @@ export component TelaImersiva inherits Rectangle {
     // -------------------------------------------------------------
     if root.config_aberta : Rectangle {
         background: #00000070;
+        init => { ServidorUi.medir_cache(); }
 
         // Clique fora fecha
         TouchArea {
@@ -1318,6 +1319,29 @@ export component TelaImersiva inherits Rectangle {
                             color: #ffffffb3;
                             font-size: 12px;
                             wrap: word-wrap;
+                        }
+                        if ServidorUi.cache_texto != "" : VerticalLayout {
+                            spacing: 8px;
+
+                            Text {
+                                text: ServidorUi.cache_texto;
+                                color: #ffffffb3;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                spacing: 8px;
+
+                                BotaoTexto {
+                                    texto: ServidorUi.cache_limite;
+                                    clicado => { ServidorUi.mudar_limite(); }
+                                }
+                                BotaoTexto {
+                                    texto: I18n.srv_cache_clear;
+                                    clicado => { ServidorUi.limpar_cache(); }
+                                }
+                            }
                         }
                         Text {
                             text: I18n.srv_desc;

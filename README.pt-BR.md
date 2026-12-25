@@ -50,6 +50,7 @@ A paleta — azul-marinho, ciano e dourado (ou azul-bebê e branco pérola no te
 - **Ordenação por aba**: título, artista, álbum, duração, adicionadas recentemente ou mais tocadas — e filtro **só áudio / só vídeo** nas abas que têm vídeos
 - **Favoritas** (estrela ou `F`) e **Mais tocadas**, abas fixas que juntam faixas de todas as pastas
 - **Playlists**, cada uma na sua aba: adicione músicas pelo clique direito, pelo `+` que aparece ao passar o mouse na linha ou pelo botão ao lado da estrela na tela cheia; reordene, renomeie e apague. São arquivos `.m3u8` comuns, que outros players abrem, e dá para importar playlists `.m3u`/`.m3u8`
+- **Servidor de música** (Navidrome, Gonic ou outro com a API Subsonic): playlists do servidor como abas, ao lado das pastas. As faixas são baixadas no formato original e ficam guardadas (até 2 GB, ajustável), então o que já tocou toca sem rede. Conecte em Configurações › "Servidor de música" e abra as playlists pelo `+` das abas › "Do servidor…"
 
 ### Letras
 - `.lrc` ao lado da faixa, rolando com a música — clique numa linha para pular até ela
@@ -215,6 +216,7 @@ Tudo pode ser desligado; só a busca de letras já vem ligada em instalações n
 | ListenBrainz / Last.fm | Scrobble | faixas ouvidas | Com token/conta configurados |
 | Discord | Status no perfil | faixa tocando (local, pela IPC do app) | "Mostrar no Discord" ligado |
 | Deezer | Capa no status do Discord | título, artista | Mesma opção, uma vez por faixa sem correção do MusicBrainz |
+| Seu servidor de música | Playlists e faixas | usuário e token, e o que você abre ou toca | Com o servidor cadastrado |
 | GitHub | Avisar de versão nova | — | Ao abrir (desligado em instalações por pacote) |
 
 Para o **Last.fm**: crie uma "API account" em [last.fm/api/account/create](https://www.last.fm/api/account/create), cole a chave e o segredo nas configurações, clique em **Conectar Last.fm**, autorize no navegador e clique em **Concluir conexão**. Para o **ListenBrainz**, basta o token de [listenbrainz.org/settings](https://listenbrainz.org/settings/).
@@ -228,11 +230,12 @@ Ficam em `~/.config/furinar/` no Linux e em `%APPDATA%\Furinar` no Windows (ou a
 | `furinar_biblioteca.json` | Favoritas e contagem de reproduções |
 | `furinar_metadados.json` | Correções aceitas da web ou feitas à mão (por cima das tags) |
 | `furinar_scrobbles.json` | Escutas esperando internet para serem enviadas |
+| `furinar_remotas.json` | Playlists do servidor abertas e os dados das faixas |
 | `playlists/` | Suas playlists, um `.m3u8` cada |
 
-Caches (podem ser apagados à vontade) em `~/.cache/furinar/` ou `%LOCALAPPDATA%\furinar\`: miniaturas de capa (até 64 MB), capas e letras baixadas.
+Caches (podem ser apagados à vontade) em `~/.cache/furinar/` ou `%LOCALAPPDATA%\furinar\`: miniaturas de capa (até 64 MB), capas e letras baixadas, e as faixas do servidor de música (até 2 GB, ajustável).
 
-O token do ListenBrainz e o segredo do Last.fm ficam em texto puro no `furinar_config.json` — trate o arquivo como pessoal.
+O token do ListenBrainz e o segredo do Last.fm ficam em texto puro no `furinar_config.json` — trate o arquivo como pessoal. A senha do servidor de música não é guardada: só um token, no cofre de senhas do sistema. Num servidor sem HTTPS, o token passa aberto pela rede.
 
 ## 🛠️ Para desenvolvedores
 

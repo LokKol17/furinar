@@ -820,6 +820,8 @@ mod tests {
             duracao: 200,
             adicionado: 0,
             ganho: None,
+            tamanho: 0,
+            sufixo: String::new(),
         }
     }
 

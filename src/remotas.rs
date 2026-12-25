@@ -36,6 +36,11 @@ pub fn chave_da_faixa(codigo: &str, id: &str) -> String {
     chave
 }
 
+/// Código do servidor da faixa.
+pub fn codigo_da_faixa(chave: &str) -> Option<&str> {
+    Some(chave.strip_prefix(ESQUEMA)?.split_once('/')?.0)
+}
+
 /// Identidade da aba de uma playlist na config. Nunca é igual à de uma
 /// faixa: o id de faixa não tem `/`.
 pub fn chave_da_playlist(codigo: &str, id: &str) -> String {
@@ -147,6 +152,11 @@ impl Remotas {
         mudou
     }
 
+    /// Os dados de uma faixa como vieram do servidor.
+    pub fn origem(&self, chave: &str) -> Option<&Faixa> {
+        self.faixas.get(chave)
+    }
+
     /// Os dados de uma faixa, como o resto do app os usa.
     pub fn faixa(&self, chave: &str) -> Option<TrackInfo> {
         let f = self.faixas.get(chave)?;
@@ -185,6 +195,8 @@ mod tests {
             duracao: 200,
             adicionado: 7,
             ganho: Some(0.5),
+            tamanho: 4211,
+            sufixo: "opus".into(),
         }
     }
 
@@ -201,6 +213,8 @@ mod tests {
         let k = chave_da_faixa("1a2b3c4d", "7Hx_-9");
         assert_eq!(k, "subsonic://1a2b3c4d/7Hx_-9");
         assert!(e_remota(&k) && !e_remota("/m/a.mp3") && !e_remota("https://x/a.mp3"));
+        assert_eq!(codigo_da_faixa(&k), Some("1a2b3c4d"));
+        assert_eq!(codigo_da_faixa("/m/a.mp3"), None);
         // Igual vista de uma lista especial (raiz vazia)
         assert_eq!(crate::biblioteca::chave_faixa("".as_ref(), &k), k);
         assert_eq!(crate::biblioteca::chave_caminho(k.as_ref()), k);

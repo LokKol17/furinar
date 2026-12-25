@@ -142,7 +142,16 @@ pub(crate) fn sincronizar_controles(
         Some(_) => MediaPlayback::Paused {
             progress: Some(progresso),
         },
-        None => MediaPlayback::Stopped,
+        // Baixando do servidor: o teclado tem que poder pausar
+        None => match baixador::esperando(estado) {
+            Some(false) => MediaPlayback::Playing {
+                progress: Some(progresso),
+            },
+            Some(true) => MediaPlayback::Paused {
+                progress: Some(progresso),
+            },
+            None => MediaPlayback::Stopped,
+        },
     };
     if estado.status_controles.as_ref() != Some(&playback) {
         let _ = c.set_playback(playback.clone());
@@ -440,7 +449,7 @@ pub(crate) fn atualizar_icone_taskbar(
     let pausado = match &estado.audio_player {
         Some(sink) => sink.is_paused(),
         // Parado: o botão oferece "tocar"
-        None => true,
+        None => baixador::esperando(estado).unwrap_or(true),
     };
     if let Some(b) = botoes.borrow_mut().as_mut() {
         b.atualizar_play_pause(pausado);

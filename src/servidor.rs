@@ -27,6 +27,8 @@ enum Resposta {
 pub enum Falha {
     /// Nada digitado e nada guardado que sirva
     FaltaSenha,
+    /// A faixa é de um servidor que não está nas configurações
+    SemConta,
     Servidor(subsonic::Erro),
 }
 
@@ -137,6 +139,7 @@ pub(crate) fn texto_da_falha(falha: &Falha, t: &dyn Fn(&str) -> String) -> Strin
     use subsonic::Erro;
     match falha {
         Falha::FaltaSenha => t("srv_missing"),
+        Falha::SemConta => t("srv_none"),
         Falha::Servidor(e) => match e {
             Erro::Endereco => t("srv_bad_address"),
             Erro::SemConexao(_) => t("srv_offline"),
@@ -149,6 +152,8 @@ pub(crate) fn texto_da_falha(falha: &Falha, t: &dyn Fn(&str) -> String) -> Strin
             Erro::NaoEncontrado => t("srv_not_found"),
             Erro::Http(n) => t("srv_http_error").replace("{n}", &n.to_string()),
             Erro::Recusa(motivo) => t("srv_refused").replace("{motivo}", motivo),
+            // Só dos downloads, que têm avisos próprios (`baixador.rs`)
+            Erro::Cancelado | Erro::Disco(_) => String::new(),
         },
     }
 }
@@ -191,6 +196,7 @@ pub(crate) fn publicar(estado: &EstadoAudio, ui: &MainWindow) {
             .replace("{servidor}", &s.endereco)
     });
     cartao.set_estado(texto.into());
+    baixador::publicar_cache(estado, ui);
 }
 
 /// Resposta da thread (timer de 250 ms).
@@ -284,6 +290,7 @@ pub(crate) fn ligar(ui: &MainWindow, estado: &Rc<RefCell<EstadoAudio>>) {
             };
             e.servidor.credencial = None;
             abas_servidor::conta_removida(&mut e, &ui);
+            baixador::conta_removida(&mut e, &ui);
             salvar_configuracao(&e);
             em_segundo_plano(&mut e.servidor, move || {
                 Resposta::Removido(esquecer(&salvo, &cofre::Sistema))

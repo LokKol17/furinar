@@ -37,7 +37,11 @@ pub(crate) fn faixa_imersiva(estado: &EstadoAudio) -> Option<imersivo::Faixa> {
             .and_then(metadados::capa_web),
         album: correcao.and_then(|c| c.album.clone()),
         ano: correcao.and_then(|c| c.ano),
-        caminho: pasta.caminho.join(&track.path),
+        // A capa da faixa do servidor está dentro do arquivo do cache
+        caminho: {
+            let caminho = pasta.caminho.join(&track.path);
+            baixador::arquivo(estado, &caminho).unwrap_or(caminho)
+        },
         pasta_raiz: pasta.raiz_da_faixa(indice),
         titulo: track.titulo.clone(),
         artista: track.artista.clone(),
@@ -123,6 +127,8 @@ pub(crate) const TAMANHO_FILA: usize = 5;
 
 /// Republica a fila "a seguir" do painel (se aberto).
 pub(crate) fn atualizar_fila(estado: &mut EstadoAudio) {
+    // A próxima pode ser outra, e estar no servidor
+    estado.baixador.conferir_proxima = true;
     let aberto = estado.imersivo.as_ref().is_some_and(|i| i.painel.is_some());
     if !aberto {
         return;
