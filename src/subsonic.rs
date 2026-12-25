@@ -9,6 +9,7 @@ use std::io::Read;
 use std::time::Duration;
 
 use reqwest::Url;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// Versão da API que o Furinar fala (a do login por token é a 1.13).
@@ -73,6 +74,8 @@ pub enum Erro {
     /// Respondeu, mas não com a API Subsonic
     NaoSubsonic,
     Http(u16),
+    /// O servidor não tem mais o que foi pedido
+    NaoEncontrado,
     /// Outra recusa, com o motivo do servidor
     Recusa(String),
 }
@@ -109,6 +112,47 @@ fn base(url: &Url) -> String {
         url.origin().ascii_serialization(),
         subpasta.trim_end_matches('/')
     )
+}
+
+/// Uma playlist na lista do servidor.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Resumo {
+    pub id: String,
+    pub nome: String,
+    pub faixas: u32,
+    /// Segundos
+    pub duracao: u32,
+    pub dono: String,
+}
+
+/// Uma playlist com as faixas, na ordem do servidor.
+#[derive(Debug, PartialEq)]
+pub struct Playlist {
+    pub id: String,
+    pub nome: String,
+    pub faixas: Vec<Faixa>,
+}
+
+/// O que o Furinar guarda de uma faixa do servidor (`remotas.rs`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Faixa {
+    pub id: String,
+    pub titulo: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub artista: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub album: Option<String>,
+    /// Disco × 1000 + faixa, como em `TrackInfo`
+    #[serde(default)]
+    pub numero: u32,
+    #[serde(default)]
+    pub duracao: u32,
+    /// Quando entrou no servidor (segundos desde 1970)
+    #[serde(default)]
+    pub adicionado: u64,
+    /// Fator linear do ReplayGain
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ganho: Option<f32>,
 }
 
 pub struct Cliente {
@@ -148,14 +192,15 @@ impl Cliente {
 
     /// Confere endereço e conta; devolve o servidor ("Navidrome 0.60.3").
     pub fn ping(&self) -> Result<String, Erro> {
-        let r = self.chamar("ping")?;
-        let mut nome = r["type"].as_str().unwrap_or("subsonic").to_string();
+        let r = self.chamar("ping", &[])?;
+        let mut nome = r.tipo.unwrap_or_else(|| "subsonic".into());
         if let Some(inicial) = nome.get_mut(..1) {
             inicial.make_ascii_uppercase();
         }
         // "0.60.3 (34c6f12a)": o commit não interessa
-        if let Some(versao) = r["serverVersion"]
-            .as_str()
+        if let Some(versao) = r
+            .versao
+            .as_deref()
             .and_then(|v| v.split_whitespace().next())
         {
             nome.push(' ');
@@ -164,19 +209,50 @@ impl Cliente {
         Ok(nome.chars().take(60).collect())
     }
 
+    /// As playlists que a conta vê.
+    pub fn playlists(&self) -> Result<Vec<Resumo>, Erro> {
+        let r = self.chamar("getPlaylists", &[])?;
+        // Conta sem playlist nenhuma: o objeto vem, vazio
+        let playlists = r.playlists.ok_or(Erro::NaoSubsonic)?;
+        Ok(playlists
+            .playlist
+            .into_iter()
+            .filter_map(|p| {
+                Some(Resumo {
+                    id: texto(p.id)?,
+                    nome: texto(p.name).unwrap_or_default(),
+                    faixas: numero(&p.song_count),
+                    duracao: numero(&p.duration),
+                    dono: texto(p.owner).unwrap_or_default(),
+                })
+            })
+            .collect())
+    }
+
+    pub fn playlist(&self, id: &str) -> Result<Playlist, Erro> {
+        let r = self.chamar("getPlaylist", &[("id", id)])?;
+        let p = r.playlist.ok_or(Erro::NaoSubsonic)?;
+        Ok(Playlist {
+            id: id.to_string(),
+            nome: texto(p.name).unwrap_or_default(),
+            faixas: p.entry.into_iter().filter_map(faixa).collect(),
+        })
+    }
+
     /// O conteúdo de `subsonic-response`, já conferido.
-    fn chamar(&self, rota: &str) -> Result<Value, Erro> {
+    fn chamar(&self, rota: &str, parametros: &[(&str, &str)]) -> Result<Conteudo, Erro> {
+        let conta = [
+            ("u", self.usuario.as_str()),
+            ("s", &self.credencial.sal),
+            ("t", &self.credencial.token),
+            ("v", VERSAO_API),
+            ("c", "Furinar"),
+            ("f", "json"),
+        ];
         let resposta = self
             .http
             .post(format!("{}/rest/{rota}.view", self.endereco))
-            .form(&[
-                ("u", self.usuario.as_str()),
-                ("s", &self.credencial.sal),
-                ("t", &self.credencial.token),
-                ("v", VERSAO_API),
-                ("c", "Furinar"),
-                ("f", "json"),
-            ])
+            .form(&[&conta, parametros].concat())
             .send()
             .map_err(erro_de_rede)?;
         let status = resposta.status();
@@ -196,21 +272,120 @@ impl Cliente {
             .read_to_end(&mut corpo)
             .map_err(erro_de_leitura)?;
         // O erro da API vem com HTTP 200, mas há servidor que muda o status
-        let mut json: Value = serde_json::from_slice(&corpo).unwrap_or_default();
-        let conteudo = json["subsonic-response"].take();
-        match conteudo["status"].as_str() {
+        let conteudo = serde_json::from_slice::<Envelope>(&corpo)
+            .unwrap_or_default()
+            .conteudo;
+        match conteudo.status.as_deref() {
             Some("ok") => Ok(conteudo),
-            Some(_) => Err(recusa(&conteudo["error"])),
+            Some(_) => Err(recusa(&conteudo.error)),
             None if status.is_success() || status.as_u16() == 404 => Err(Erro::NaoSubsonic),
             None => Err(Erro::Http(status.as_u16())),
         }
     }
 }
 
+// Da resposta, só os campos que o Furinar usa: o servidor manda uns 40 por
+// faixa, e uma playlist grande inteira na memória passaria dos 40 MB. Os
+// valores ficam como vieram (um tipo inesperado num campo não derruba a
+// lista) até `texto` e `numero`.
+
+#[derive(Default, Deserialize)]
+struct Envelope {
+    #[serde(default, rename = "subsonic-response")]
+    conteudo: Conteudo,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Conteudo {
+    status: Option<String>,
+    error: Value,
+    #[serde(rename = "type")]
+    tipo: Option<String>,
+    #[serde(rename = "serverVersion")]
+    versao: Option<String>,
+    playlists: Option<ListaJson>,
+    playlist: Option<PlaylistJson>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct ListaJson {
+    playlist: Vec<PlaylistJson>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct PlaylistJson {
+    id: Value,
+    name: Value,
+    song_count: Value,
+    duration: Value,
+    owner: Value,
+    entry: Vec<FaixaJson>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct FaixaJson {
+    id: Value,
+    title: Value,
+    artist: Value,
+    album: Value,
+    track: Value,
+    disc_number: Value,
+    duration: Value,
+    created: Value,
+    replay_gain: Value,
+}
+
+/// Texto que não é vazio; id numérico também serve.
+fn texto(valor: Value) -> Option<String> {
+    match valor {
+        Value::String(s) => Some(s.trim().to_string()).filter(|s| !s.is_empty()),
+        Value::Number(n) => Some(n.to_string()),
+        _ => None,
+    }
+}
+
+/// O que falta, ou não cabe, conta como zero ("desconhecido").
+fn numero(valor: &Value) -> u32 {
+    valor.as_u64().and_then(|n| n.try_into().ok()).unwrap_or(0)
+}
+
+/// Uma faixa da resposta; sem id não há o que tocar.
+fn faixa(f: FaixaJson) -> Option<Faixa> {
+    let id = texto(f.id)?;
+    let ganho = |quais: &str| f.replay_gain[quais].as_f64().map(|v| v as f32);
+    Some(Faixa {
+        titulo: texto(f.title).unwrap_or_else(|| id.clone()),
+        artista: texto(f.artist),
+        album: texto(f.album),
+        numero: numero(&f.disc_number).min(999) * 1000 + numero(&f.track).min(999),
+        duracao: numero(&f.duration),
+        adicionado: f.created.as_str().map_or(0, segundos),
+        // O Navidrome já converte o R128 do Opus para esta referência
+        ganho: crate::track::fator_replaygain(
+            ganho("trackGain").or(ganho("albumGain")),
+            ganho("trackPeak").or(ganho("albumPeak")),
+        ),
+        id,
+    })
+}
+
+/// "2026-01-02T03:04:05Z" → segundos desde 1970 (0 se não dá para ler).
+/// Servidores antigos mandam sem o fuso: vale como UTC.
+fn segundos(data: &str) -> u64 {
+    chrono::DateTime::parse_from_rfc3339(data)
+        .or_else(|_| chrono::DateTime::parse_from_rfc3339(&format!("{data}Z")))
+        .map_or(0, |d| d.timestamp().try_into().unwrap_or(0))
+}
+
 fn recusa(erro: &Value) -> Erro {
     match erro["code"].as_i64() {
         Some(40) => Erro::Login,
         Some(41) => Erro::SemToken,
+        Some(70) => Erro::NaoEncontrado,
         codigo => Erro::Recusa(match erro["message"].as_str() {
             Some(m) if !m.is_empty() => m.chars().take(160).collect(),
             _ => codigo.map_or_else(|| "?".into(), |c| c.to_string()),
@@ -395,6 +570,97 @@ mod tests {
             !texto.contains("/rest/") && !texto.contains("ana"),
             "{texto}"
         );
+    }
+
+    #[test]
+    fn lista_as_playlists_da_conta() {
+        let s = ServidorFalso::novo(|_| {
+            Resposta::ok(
+                r#","playlists":{"playlist":[
+                {"id":"b2","name":"Treino","songCount":2,"duration":431,"owner":"ana","public":false,"changed":"2026-12-01T10:00:00Z"},
+                {"id":"a1","name":"Ágio","songCount":0,"duration":0,"owner":"admin","public":true},
+                {"name":"sem id"}]}"#,
+            )
+        });
+        let (c, _) = cliente(&s);
+        let lista = c.playlists().unwrap();
+        assert_eq!(
+            s.recebidos()[0].linha,
+            "POST /rest/getPlaylists.view HTTP/1.1"
+        );
+        assert_eq!(lista.len(), 2);
+        assert_eq!(
+            lista[0],
+            Resumo {
+                id: "b2".into(),
+                nome: "Treino".into(),
+                faixas: 2,
+                duracao: 431,
+                dono: "ana".into(),
+            }
+        );
+        // Sem nenhuma, o Navidrome manda o objeto vazio
+        let s = ServidorFalso::novo(|_| Resposta::ok(r#","playlists":{}"#));
+        assert_eq!(cliente(&s).0.playlists(), Ok(Vec::new()));
+    }
+
+    #[test]
+    fn playlist_traz_as_faixas_na_ordem() {
+        let s = ServidorFalso::novo(|_| {
+            Resposta::ok(
+                r#","playlist":{"id":"b2","name":"Treino","songCount":3,"entry":[
+                {"id":"z9","isDir":false,"title":"Ação","artist":"Banda","album":"Disco","track":3,"discNumber":2,
+                 "year":2020,"size":4211,"suffix":"opus","duration":215,"created":"2026-01-02T03:04:05.123456789Z",
+                 "replayGain":{"trackGain":-6.0206,"trackPeak":0.5}},
+                {"id":"a1","title":"Só o título"},
+                {"id":"z9","title":"Ação","artist":"","replayGain":{"albumGain":6.0206,"albumPeak":1}}]}"#,
+            )
+        });
+        let (c, credencial) = cliente(&s);
+        let p = c.playlist("b2/é&x").unwrap();
+        // O id é o pedido: é por ele que a aba se acha
+        assert_eq!((p.id.as_str(), p.nome.as_str()), ("b2/é&x", "Treino"));
+        let ids: Vec<&str> = p.faixas.iter().map(|f| f.id.as_str()).collect();
+        assert_eq!(ids, ["z9", "a1", "z9"]);
+        let f = &p.faixas[0];
+        assert_eq!(f.titulo, "Ação");
+        assert_eq!(f.artista.as_deref(), Some("Banda"));
+        assert_eq!(f.album.as_deref(), Some("Disco"));
+        assert_eq!((f.numero, f.duracao), (2003, 215));
+        assert_eq!(f.adicionado, 1_767_323_045);
+        assert!((f.ganho.unwrap() - 0.5).abs() < 1e-3);
+        // O que falta não derruba a lista
+        let f = &p.faixas[1];
+        assert_eq!((f.artista.as_deref(), f.duracao, f.ganho), (None, 0, None));
+        // Vazio é o mesmo que ausente; e o pico segura o ganho do álbum
+        let f = &p.faixas[2];
+        assert_eq!((f.artista.as_deref(), f.ganho), (None, Some(1.0)));
+
+        let r = &s.recebidos()[0];
+        assert_eq!(r.linha, "POST /rest/getPlaylist.view HTTP/1.1");
+        assert_eq!(r.campo("id"), Some("b2%2F%C3%A9%26x"));
+        assert_eq!(r.campo("t"), Some(credencial.token.as_str()));
+    }
+
+    #[test]
+    fn playlist_apagada_ou_cortada_no_meio() {
+        let s = ServidorFalso::novo(|_| Resposta::erro(70, "data not found"));
+        assert_eq!(cliente(&s).0.playlist("x"), Err(Erro::NaoEncontrado));
+        let s = ServidorFalso::novo(|_| {
+            Resposta::Cortada(
+                br#"{"subsonic-response":{"status":"ok","playlist":{"id":"b2","entry":[{"id":"a"}"#
+                    .to_vec(),
+            )
+        });
+        assert!(matches!(
+            cliente(&s).0.playlist("b2"),
+            Err(Erro::SemConexao(_))
+        ));
+        // Diz "ok" mas não traz a playlist: não pode virar uma lista vazia
+        let s = ServidorFalso::novo(|_| Resposta::ok(""));
+        assert_eq!(cliente(&s).0.playlist("b2"), Err(Erro::NaoSubsonic));
+        let s = ServidorFalso::novo(|_| Resposta::ok(""));
+        assert_eq!(cliente(&s).0.playlists(), Err(Erro::NaoSubsonic));
     }
 
     #[test]

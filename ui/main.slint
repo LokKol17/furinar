@@ -1,6 +1,6 @@
 import { Tema, Barras, BotaoIcone, BotaoTitulo, BarraDeslizante, CampoBusca, CaixaSelecao, CampoTexto, BotaoTexto, Segmentado } from "theme.slint";
 import { I18n } from "i18n.slint";
-import { ServidorUi } from "servidor.slint";
+import { ServidorUi, EscolhaPlaylist, PlaylistServidor } from "servidor.slint";
 import { TelaImersiva } from "imersivo.slint";
 import { LinhaPainel, CartaoAlbum } from "painel.slint";
 import { JanelaInfo, CandidatoInfo, ItemRevisao, EdicaoInfo } from "info.slint";
@@ -51,6 +51,10 @@ export component MainWindow inherits Window {
     in property <[LinhaLista]> musicas: [];
     // Playlists: abas em [especiais, fim_playlists)
     in property <int> fim_playlists: 2;
+    // Playlists do servidor de música: abas em [inicio_servidor, fim_servidor)
+    in property <int> inicio_servidor: 0;
+    in property <int> fim_servidor: 0;
+    private property <bool> aba_do_servidor: aba_ativa >= inicio_servidor && aba_ativa < fim_servidor;
     in property <[string]> playlist_nomes: [];
     /// A aba visível é uma playlist (menu da linha: remover, mover)
     in property <bool> aba_e_playlist: false;
@@ -280,7 +284,7 @@ export component MainWindow inherits Window {
     private property <int> especiais: 2;
     private property <length> largura_especial: 40px;
     private property <[string]> opcoes_midia: [I18n.media_all, I18n.media_audio, I18n.media_video];
-    private property <[string]> opcoes_ordem: [aba_e_playlist ? I18n.sort_playlist : I18n.sort_default, I18n.sort_title, I18n.sort_artist, I18n.sort_album, I18n.sort_duration, I18n.sort_added, I18n.sort_plays];
+    private property <[string]> opcoes_ordem: [aba_e_playlist || aba_do_servidor ? I18n.sort_playlist : I18n.sort_default, I18n.sort_title, I18n.sort_artist, I18n.sort_album, I18n.sort_duration, I18n.sort_added, I18n.sort_plays];
 
     // Mantém a linha selecionada dentro da área visível da lista
     function manter_visivel() {
@@ -790,9 +794,9 @@ export component MainWindow inherits Window {
                                 accessible-role: text;
                                 accessible-label: nome;
                             }
-                            // Playlist: ícone antes do nome
-                            if i >= especiais && i < fim_playlists : Image {
-                                source: @image-url("icons/playlist.svg");
+                            // Playlist, daqui ou do servidor: ícone antes do nome
+                            if (i >= especiais && i < fim_playlists) || (i >= inicio_servidor && i < fim_servidor) : Image {
+                                source: i < fim_playlists ? @image-url("icons/playlist.svg") : @image-url("icons/servidor.svg");
                                 x: 10px;
                                 y: (parent.height - 4px - self.height) / 2;
                                 width: 13px;
@@ -800,7 +804,7 @@ export component MainWindow inherits Window {
                                 colorize: i == aba_ativa ? Tema.dourado : Tema.texto_suave;
                             }
                             if i >= especiais : Text {
-                                x: i < fim_playlists ? 28px : 12px;
+                                x: i < fim_playlists || (i >= inicio_servidor && i < fim_servidor) ? 28px : 12px;
                                 y: 0px;
                                 width: parent.width - self.x - 38px;
                                 height: parent.height - 4px;
@@ -902,7 +906,8 @@ export component MainWindow inherits Window {
                     mais_touch := TouchArea {
                         clicked => { menu_mais.show({ x: 0px, y: parent.height + 4px }); }
                     }
-                    // Abrir pasta, nova playlist ou importar uma
+                    // Abrir pasta, nova playlist, importar uma ou abrir a
+                    // de um servidor
                     menu_mais := ContextMenuArea {
                         enabled: false;
 
@@ -922,6 +927,11 @@ export component MainWindow inherits Window {
                             MenuItem {
                                 title: I18n.playlist_import;
                                 activated => { playlist_importar(); }
+                            }
+                            MenuSeparator { }
+                            MenuItem {
+                                title: I18n.srv_open;
+                                activated => { ServidorUi.escolher(); }
                             }
                         }
                     }
@@ -1130,6 +1140,19 @@ export component MainWindow inherits Window {
                     width: parent.width - 48px;
                     height: parent.height;
                     text: I18n.playlist_empty;
+                    color: Tema.texto_suave;
+                    font-size: 13px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+
+                // Playlist do servidor sem faixas: buscando, vazia ou o erro
+                if !mostrar_letra && musicas.length == 0 && ServidorUi.aba_texto != "" : Text {
+                    x: 24px;
+                    width: parent.width - 48px;
+                    height: parent.height;
+                    text: ServidorUi.aba_texto;
                     color: Tema.texto_suave;
                     font-size: 13px;
                     horizontal-alignment: center;
@@ -2038,6 +2061,12 @@ export component MainWindow inherits Window {
         }
     }
 
+    // Playlists do servidor de música, pelo "+" das abas
+    if ServidorUi.escolhendo && !modo_mini : EscolhaPlaylist {
+        abrir_config => { config_aberta = true; }
+        fechado => { atalhos.focus(); }
+    }
+
     // Aviso rápido: pílula acima da barra de controles, por cima de tudo.
     // No mini a janela é baixa demais: lá não aparece
     if !modo_mini : Rectangle {
@@ -2071,4 +2100,4 @@ export component MainWindow inherits Window {
     }
 }
 
-export { I18n, ServidorUi, LinhaPainel, CartaoAlbum, CandidatoInfo, ItemRevisao, EdicaoInfo }
+export { I18n, ServidorUi, PlaylistServidor, LinhaPainel, CartaoAlbum, CandidatoInfo, ItemRevisao, EdicaoInfo }

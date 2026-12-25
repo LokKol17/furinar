@@ -1,5 +1,18 @@
-// Cartão "Servidor de música" das configurações: dados e ações, um só para o
-// modo normal e o imersivo (cada um desenha com os seus controles).
+import { Tema, BotaoTexto } from "theme.slint";
+import { I18n } from "i18n.slint";
+
+/// Linha da escolha de playlist.
+export struct PlaylistServidor {
+    id: string,
+    nome: string,
+    detalhe: string,
+    /// Já tem aba
+    aberta: bool,
+}
+
+// Servidor de música. O cartão das configurações: dados e ações, um só para o
+// modo normal e o imersivo (cada um desenha com os seus controles). E a
+// escolha de playlist (`EscolhaPlaylist`).
 export global ServidorUi {
     in-out property <string> endereco;
     in-out property <string> usuario;
@@ -13,4 +26,166 @@ export global ServidorUi {
     in property <string> estado;
     callback conectar();
     callback remover();
+
+    /// Escolha de playlist aberta
+    in-out property <bool> escolhendo;
+    in property <[PlaylistServidor]> playlists;
+    /// No lugar da lista: buscando, vazia ou o que deu errado
+    in property <string> playlists_estado;
+    callback escolher();
+    callback abrir_playlist(string);
+    /// Aba do servidor sem faixas: por quê ("" nas outras abas)
+    in property <string> aba_texto;
+}
+
+/// Cartão sobre a janela com as playlists do servidor; escolher abre a aba.
+export component EscolhaPlaylist inherits Rectangle {
+    callback abrir_config();
+    callback fechado();
+
+    function fechar() {
+        ServidorUi.escolhendo = false;
+        root.fechado();
+    }
+
+    background: #00000080;
+
+    // Clique fora fecha
+    TouchArea {
+        clicked => { root.fechar(); }
+    }
+
+    foco := FocusScope {
+        key-pressed(evento) => {
+            if (evento.text == Key.Escape) {
+                root.fechar();
+                return accept;
+            }
+            reject
+        }
+
+        cartao := Rectangle {
+            width: min(parent.width - 48px, 440px);
+            height: min(parent.height - 80px, 460px);
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: Tema.painel;
+            border-radius: 14px;
+            border-width: 1px;
+            border-color: Tema.borda;
+            drop-shadow-blur: 24px;
+            drop-shadow-color: #00000060;
+
+            // Clique no cartão não fecha
+            TouchArea { }
+
+            VerticalLayout {
+                padding: 20px;
+                spacing: 12px;
+
+                Text {
+                    text: I18n.srv_pick;
+                    color: Tema.texto;
+                    font-size: 17px;
+                    font-weight: 700;
+                }
+
+                Rectangle {
+                    vertical-stretch: 1;
+                    preferred-height: 0px;
+                    background: Tema.neutro;
+                    border-radius: 10px;
+                    clip: true;
+
+                    if ServidorUi.playlists_estado != "" : Text {
+                        x: 20px;
+                        width: parent.width - 40px;
+                        height: parent.height;
+                        text: ServidorUi.playlists_estado;
+                        color: Tema.texto_suave;
+                        font-size: 13px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        wrap: word-wrap;
+                    }
+
+                    if ServidorUi.playlists_estado == "" : Flickable {
+                        content-height: ServidorUi.playlists.length * 48px;
+
+                        for p[i] in ServidorUi.playlists : Rectangle {
+                            x: 0px;
+                            y: i * 48px;
+                            width: parent.width;
+                            height: 48px;
+                            background: toque.has-hover ? Tema.neutro_hover : transparent;
+                            accessible-role: button;
+                            accessible-label: p.nome;
+
+                            Text {
+                                x: 14px;
+                                y: 6px;
+                                width: parent.width - 28px - (p.aberta ? 26px : 0px);
+                                text: p.nome;
+                                color: Tema.texto;
+                                font-size: 14px;
+                                overflow: elide;
+                            }
+                            Text {
+                                x: 14px;
+                                y: 26px;
+                                width: parent.width - 28px - (p.aberta ? 26px : 0px);
+                                text: p.detalhe;
+                                color: Tema.texto_suave;
+                                font-size: 12px;
+                                overflow: elide;
+                            }
+                            // Já tem aba: escolher só vai até ela
+                            if p.aberta : Image {
+                                source: @image-url("icons/check.svg");
+                                x: parent.width - 30px;
+                                y: (parent.height - self.height) / 2;
+                                width: 14px;
+                                height: 14px;
+                                colorize: Tema.dourado;
+                            }
+                            toque := TouchArea {
+                                clicked => {
+                                    ServidorUi.abrir_playlist(p.id);
+                                    root.fechado();
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if ServidorUi.salvo : Text {
+                    text: I18n.srv_list_hint;
+                    color: Tema.texto_suave;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 8px;
+
+                    BotaoTexto {
+                        texto: I18n.playlist_cancel;
+                        clicado => { root.fechar(); }
+                    }
+                    if !ServidorUi.salvo : BotaoTexto {
+                        texto: I18n.srv_settings;
+                        primario: true;
+                        clicado => {
+                            root.fechar();
+                            root.abrir_config();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // O Esc precisa chegar aqui
+    init => { foco.focus(); }
 }

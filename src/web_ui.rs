@@ -142,10 +142,23 @@ pub(crate) fn restaurar_original(estado: &mut EstadoAudio, chave: &str) {
         let raiz = pasta.caminho.clone();
         for t in &mut pasta.tracks {
             if chave_faixa(&raiz, &t.path) == chave {
-                *t = track::ler_faixa(&raiz.join(&t.path), t.path.clone());
+                *t = match estado.remotas.faixa(chave) {
+                    Some(original) => original,
+                    None => track::ler_faixa(&raiz.join(&t.path), t.path.clone()),
+                };
             }
         }
     }
+}
+
+/// O arquivo onde dá para gravar as tags da faixa. A do servidor de música
+/// não tem: a correção dela fica só no Furinar.
+fn arquivo_da_faixa(estado: &EstadoAudio, chave: &str) -> Option<PathBuf> {
+    if remotas::e_remota(chave) {
+        return None;
+    }
+    let (p, i) = achar_faixa(estado, chave)?;
+    estado.pastas[p].caminho_faixa(i)
 }
 
 /// Preenche a tela de informações com a faixa `info_chave`.
@@ -210,6 +223,7 @@ pub(crate) fn publicar_edicao(estado: &EstadoAudio, ui: &MainWindow) {
             lido
         }
     };
+    let tradutor = servidor::tradutor(estado);
     let numero = |n: u32| {
         if n > 0 { n.to_string() } else { String::new() }
     };
@@ -222,7 +236,11 @@ pub(crate) fn publicar_edicao(estado: &EstadoAudio, ui: &MainWindow) {
         ano: extras.ano.map(|a| a.to_string()).unwrap_or_default().into(),
         faixa: numero(faixa.numero % 1000).into(),
         disco: numero(faixa.numero / 1000).into(),
-        arquivo: caminho.display().to_string().into(),
+        arquivo: if remotas::e_remota(chave) {
+            tradutor("srv_title").into()
+        } else {
+            caminho.display().to_string().into()
+        },
     });
 }
 
@@ -653,10 +671,7 @@ pub(crate) fn ligar(ui: &MainWindow, estado: &Rc<RefCell<EstadoAudio>>) {
             let correcao = metadados::Correcao::from(&c);
             aplicar_correcao(&mut e, &chave, correcao.clone());
             e.metadados.salvar();
-            if gravar
-                && let Some((p, i)) = achar_faixa(&e, &chave)
-                && let Some(caminho) = e.pastas[p].caminho_faixa(i)
-            {
+            if gravar && let Some(caminho) = arquivo_da_faixa(&e, &chave) {
                 pedir_web(
                     &mut e,
                     buscador::Pedido::GravarTags(vec![(caminho, correcao)]),
@@ -702,15 +717,14 @@ pub(crate) fn ligar(ui: &MainWindow, estado: &Rc<RefCell<EstadoAudio>>) {
             aplicar_correcao(&mut e, &chave, correcao.clone());
             e.metadados.salvar();
             ui.set_tags_texto(SharedString::new());
-            if gravar
-                && let Some((p, i)) = achar_faixa(&e, &chave)
-                && let Some(caminho) = e.pastas[p].caminho_faixa(i)
-            {
+            if gravar && let Some(caminho) = arquivo_da_faixa(&e, &chave) {
                 ui.set_tags_texto(t("tags_writing").into());
                 pedir_web(
                     &mut e,
                     buscador::Pedido::GravarTags(vec![(caminho, correcao)]),
                 );
+            } else if gravar && remotas::e_remota(&chave) {
+                ui.set_tags_texto(t("tags_remote").into());
             }
             renovar_vistas(&mut e, &ui);
             atualizar_painel(&mut e, &ui);
@@ -843,8 +857,12 @@ pub(crate) fn ligar(ui: &MainWindow, estado: &Rc<RefCell<EstadoAudio>>) {
             // arquivo, e reescrever as tags no começo dele estragaria o som
             let itens: Vec<(PathBuf, metadados::Correcao)> = (0..pasta.tracks.len())
                 .filter_map(|i| {
+                    let chave = pasta.chave_faixa(i)?;
+                    if remotas::e_remota(&chave) {
+                        return None;
+                    }
                     let caminho = pasta.caminho_faixa(i)?;
-                    let correcao = e.metadados.correcao(&pasta.chave_faixa(i)?)?;
+                    let correcao = e.metadados.correcao(&chave)?;
                     (Some(&caminho) != atual.as_ref()).then(|| (caminho, correcao.clone()))
                 })
                 .collect();
@@ -977,6 +995,55 @@ mod tests {
             disco: disco.into(),
             ..Default::default()
         }
+    }
+
+    /// Desfazer a correção de uma faixa do servidor volta ao que ele disse,
+    /// e as tags dela não têm onde ser gravadas.
+    #[test]
+    fn correcao_de_faixa_do_servidor() {
+        let chave = "subsonic://c/a";
+        let mut e = EstadoAudio::default();
+        e.remotas.abrir("c", "p1", "Treino");
+        e.remotas.atualizar(
+            "c",
+            subsonic::Playlist {
+                id: "p1".into(),
+                nome: "Treino".into(),
+                faixas: vec![subsonic::Faixa {
+                    id: "a".into(),
+                    titulo: "Do servidor".into(),
+                    artista: Some("Banda".into()),
+                    album: None,
+                    numero: 0,
+                    duracao: 200,
+                    adicionado: 0,
+                    ganho: None,
+                }],
+            },
+        );
+        let aba = PastaMusical::remota(e.remotas.aberta("c", "p1").unwrap());
+        e.pastas.push(aba);
+        e.pastas.push(PastaMusical::pasta(PathBuf::from("/m")));
+        e.pastas[1].tracks.push(TrackInfo {
+            path: "b.mp3".into(),
+            ..Default::default()
+        });
+        e.metadados.corrigir(
+            chave,
+            metadados::Correcao {
+                titulo: "Corrigida".into(),
+                ..Default::default()
+            },
+        );
+        garantir_pasta_carregada(&mut e, 0);
+        assert_eq!(e.pastas[0].tracks[0].titulo, "Corrigida");
+        assert_eq!(arquivo_da_faixa(&e, chave), None);
+        assert_eq!(arquivo_da_faixa(&e, "/m/b.mp3"), Some("/m/b.mp3".into()));
+
+        restaurar_original(&mut e, chave);
+        let t = &e.pastas[0].tracks[0];
+        assert_eq!((t.titulo.as_str(), t.duracao), ("Do servidor", 200));
+        assert_eq!(t.path, chave);
     }
 
     #[test]

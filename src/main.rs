@@ -3,6 +3,7 @@
 
 slint::include_modules!();
 
+mod abas_servidor;
 mod acoustid;
 mod audio_ffmpeg;
 mod biblioteca;
@@ -31,6 +32,7 @@ mod playlists;
 mod ponte_imersivo;
 mod ponte_playlists;
 mod rede;
+mod remotas;
 mod reproducao;
 mod scrobble;
 mod servidor;
@@ -263,6 +265,10 @@ fn aplicar_idioma(idioma: &str, ui: &MainWindow) {
     i18n.set_srv_connect(g("srv_connect"));
     i18n.set_srv_test(g("srv_test"));
     i18n.set_srv_remove(g("srv_remove"));
+    i18n.set_srv_open(g("srv_open"));
+    i18n.set_srv_pick(g("srv_pick"));
+    i18n.set_srv_list_hint(g("srv_list_hint"));
+    i18n.set_srv_settings(g("srv_settings"));
     i18n.set_tip_sort(g("tip_sort"));
     i18n.set_key_space(g("key_space"));
     i18n.set_tip_favorite(g("tip_favorite"));
@@ -460,6 +466,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ui.set_lastfm_segredo(config.lastfm_segredo.as_str().into());
         publicar_lastfm(&e, &ui);
         e.servidor.salvo = config.servidor.clone();
+        e.remotas = remotas::Remotas::carregar();
         servidor::publicar(&e, &ui);
         // O que ficou de uma sessão sem rede vai agora
         enviar_fila_scrobble(&mut e);
@@ -526,6 +533,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             e.pastas.push(pasta);
             mapeamento.push(Some(e.pastas.len() - 1));
         }
+        // As playlists do servidor, com o que ficou guardado delas
+        abas_servidor::carregar_abas(&mut e);
+        for pasta in e.pastas.iter_mut().filter(|p| p.e_remota()) {
+            pasta.ordem = ordem_salva(&pasta.chave(), Ordem::Padrao);
+        }
         for pasta in &mut e.pastas {
             if let Some(&m) = config.midias.get(&pasta.chave()) {
                 pasta.midia = Midia::de_indice(m as usize);
@@ -578,6 +590,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     plataforma::ligar(&ui, &estado);
     ponte_playlists::ligar(&ui, &estado);
     servidor::ligar(&ui, &estado);
+    abas_servidor::ligar(&ui, &estado);
 
     {
         let estado = estado.clone();
@@ -613,6 +626,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ui.set_texto_shuffle(texto_shuffle(e.modo_shuffle, &lang).into());
                 publicar_crossfade(&e, &ui);
                 atualizar_abas(&e, &ui);
+                abas_servidor::publicar_aba(&e, &ui);
                 ui.set_fundo_global_nome(nome_fundo(&e.fundos_globais, &e.idioma).into());
                 let t = idioma.to_string();
                 drop(e);
@@ -675,6 +689,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 verificar_sono(&mut e, &ui);
                 processar_web(&mut e, &ui);
                 servidor::processar(&mut e, &ui);
+                abas_servidor::processar(&mut e, &ui);
                 atualizar_discord(&mut e);
                 atualizar_scrobble(&mut e);
                 atualizar_mini(&e, &ui);

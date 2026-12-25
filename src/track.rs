@@ -397,7 +397,12 @@ pub fn agrupar_albuns(tracks: &[TrackInfo], indices: &[usize]) -> Vec<GrupoAlbum
             let nome = t
                 .album
                 .clone()
-                .unwrap_or_else(|| pasta.rsplit('/').next().unwrap_or("").to_string());
+                .or_else(|| {
+                    // A do servidor de música não está em pasta nenhuma
+                    let local = !crate::remotas::e_remota(&t.path);
+                    local.then(|| pasta.rsplit('/').next().unwrap_or("").to_string())
+                })
+                .unwrap_or_default();
             grupos.push(GrupoAlbum {
                 nome,
                 artista: t.artista.clone(),
@@ -582,6 +587,15 @@ mod tests {
         assert_eq!(grupos[0].artista.as_deref(), Some("X"));
         // Só o que passou no filtro entra
         assert_eq!(agrupar_albuns(&tracks, &[1]).len(), 1);
+    }
+
+    /// A "pasta" de uma faixa do servidor é o código dele: não é nome de
+    /// álbum que se mostre.
+    #[test]
+    fn faixa_do_servidor_sem_album_nao_mostra_o_codigo() {
+        let mut t = faixa("Solta", None, None, 0);
+        t.path = "subsonic://1a2b3c4d/x".into();
+        assert_eq!(agrupar_albuns(&[t], &[0])[0].nome, "");
     }
 
     #[test]

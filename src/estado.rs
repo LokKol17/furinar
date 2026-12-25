@@ -31,6 +31,12 @@ pub(crate) enum Tipo {
     Playlist {
         arquivo: PathBuf,
     },
+    /// Playlist do servidor de música (`abas_servidor.rs`), depois das
+    /// pastas. As faixas vêm do que está guardado em `remotas.rs`.
+    Remota {
+        codigo: String,
+        id: String,
+    },
 }
 
 /// Uma aba: pasta de música aberta pelo usuário ou lista especial. Nas
@@ -103,6 +109,20 @@ impl PastaMusical {
         p
     }
 
+    pub(crate) fn remota(p: &remotas::Aberta) -> Self {
+        let tipo = Tipo::Remota {
+            codigo: p.codigo.clone(),
+            id: p.id.clone(),
+        };
+        let mut pasta = Self::especial(tipo, Ordem::Padrao);
+        pasta.nome = p.nome.clone();
+        pasta
+    }
+
+    pub(crate) fn e_remota(&self) -> bool {
+        matches!(self.tipo, Tipo::Remota { .. })
+    }
+
     pub(crate) fn e_playlist(&self) -> bool {
         matches!(self.tipo, Tipo::Playlist { .. })
     }
@@ -127,6 +147,7 @@ impl PastaMusical {
             Tipo::MaisTocadas => CHAVE_MAIS_TOCADAS.to_string(),
             Tipo::Album { origem } => origem.clone(),
             Tipo::Playlist { arquivo } => arquivo.to_string_lossy().to_string(),
+            Tipo::Remota { codigo, id } => remotas::chave_da_playlist(codigo, id),
         }
     }
 
@@ -252,6 +273,9 @@ pub(crate) struct EstadoAudio {
     pub(crate) lastfm_usuario: String,
     /// Servidor de música (API Subsonic).
     pub(crate) servidor: servidor::EstadoServidor,
+    /// O que está guardado dele: playlists abertas e dados das faixas.
+    pub(crate) remotas: remotas::Remotas,
+    pub(crate) abas_servidor: abas_servidor::EstadoAbas,
     /// Tela de informações: faixa (chave) e candidatos da última busca.
     pub(crate) info_chave: Option<String>,
     pub(crate) info_candidatos: Vec<metadados::Candidato>,
@@ -337,6 +361,8 @@ impl Default for EstadoAudio {
             lastfm_token: None,
             lastfm_usuario: String::new(),
             servidor: servidor::EstadoServidor::default(),
+            remotas: remotas::Remotas::default(),
+            abas_servidor: abas_servidor::EstadoAbas::default(),
             info_chave: None,
             info_candidatos: Vec::new(),
             revisao: Vec::new(),

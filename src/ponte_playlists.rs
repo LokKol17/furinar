@@ -67,7 +67,7 @@ fn gravar(estado: &EstadoAudio, arquivo: &Path, entradas: &[String]) -> bool {
 }
 
 /// Depois de mudar o arquivo: remonta a aba (e a fila, se ela toca).
-fn renovar(estado: &mut EstadoAudio, ui: &MainWindow, aba: usize) {
+pub(crate) fn renovar(estado: &mut EstadoAudio, ui: &MainWindow, aba: usize) {
     if estado.pasta_reproducao == Some(aba) {
         desengatilhar(estado, ui);
     }
@@ -131,7 +131,7 @@ fn criar(estado: &mut EstadoAudio, ui: &MainWindow, nome: &str) -> Option<usize>
 }
 
 /// Mostra a aba `aba` (carregando, se preciso).
-fn mostrar(estado: &mut EstadoAudio, ui: &MainWindow, aba: usize) {
+pub(crate) fn mostrar(estado: &mut EstadoAudio, ui: &MainWindow, aba: usize) {
     estado.aba_visivel = aba;
     estado.filtro.clear();
     ui.set_texto_busca(SharedString::new());

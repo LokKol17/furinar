@@ -88,6 +88,11 @@ impl Biblioteca {
         &self.favoritas
     }
 
+    /// Toda faixa de que a biblioteca se lembra (pode repetir).
+    pub fn chaves(&self) -> impl Iterator<Item = &String> {
+        self.favoritas.iter().chain(self.reproducoes.keys())
+    }
+
     pub fn reproducoes(&self, chave: &str) -> u32 {
         self.reproducoes.get(chave).copied().unwrap_or(0)
     }

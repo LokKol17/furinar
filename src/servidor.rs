@@ -12,7 +12,7 @@ use std::sync::mpsc::{Receiver, TryRecvError, sync_channel};
 pub struct EstadoServidor {
     pub salvo: Option<ServidorSalvo>,
     /// Só depois de conectar nesta abertura do app
-    credencial: Option<Credencial>,
+    pub credencial: Option<Credencial>,
     /// Conexão ou remoção em andamento: a resposta chega por aqui
     pendente: Option<Receiver<Resposta>>,
 }
@@ -99,7 +99,7 @@ pub fn conectar(pedido: Conexao, cofre: &dyn Cofre) -> Result<Conectado, Falha> 
     })
 }
 
-fn do_cofre(cofre: &dyn Cofre, salvo: &ServidorSalvo) -> Option<Credencial> {
+pub(crate) fn do_cofre(cofre: &dyn Cofre, salvo: &ServidorSalvo) -> Option<Credencial> {
     if !salvo.no_cofre {
         return None;
     }
@@ -133,7 +133,7 @@ fn em_segundo_plano(
     estado.pendente = criada.is_ok().then_some(rx);
 }
 
-fn texto_da_falha(falha: &Falha, t: &dyn Fn(&str) -> String) -> String {
+pub(crate) fn texto_da_falha(falha: &Falha, t: &dyn Fn(&str) -> String) -> String {
     use subsonic::Erro;
     match falha {
         Falha::FaltaSenha => t("srv_missing"),
@@ -146,6 +146,7 @@ fn texto_da_falha(falha: &Falha, t: &dyn Fn(&str) -> String) -> String {
             Erro::Login => t("srv_login"),
             Erro::SemToken => t("srv_no_token"),
             Erro::NaoSubsonic => t("srv_not_subsonic"),
+            Erro::NaoEncontrado => t("srv_not_found"),
             Erro::Http(n) => t("srv_http_error").replace("{n}", &n.to_string()),
             Erro::Recusa(motivo) => t("srv_refused").replace("{motivo}", motivo),
         },
@@ -167,7 +168,7 @@ fn texto_conectado(c: &Conectado, t: &dyn Fn(&str) -> String) -> String {
     texto
 }
 
-fn tradutor(estado: &EstadoAudio) -> impl Fn(&str) -> String + use<> {
+pub(crate) fn tradutor(estado: &EstadoAudio) -> impl Fn(&str) -> String + use<> {
     let lang = translations::get_translations(&estado.idioma);
     move |k| lang.get(k).copied().unwrap_or("").to_string()
 }
@@ -210,6 +211,7 @@ pub(crate) fn processar(estado: &mut EstadoAudio, ui: &MainWindow) {
             let texto = texto_conectado(&c, &t);
             estado.servidor.salvo = Some(c.salvo);
             estado.servidor.credencial = Some(c.credencial);
+            estado.abas_servidor.conta_mudou();
             salvar_configuracao(estado);
             publicar(estado, ui);
             // A senha já virou token: não fica nem no campo
@@ -281,6 +283,7 @@ pub(crate) fn ligar(ui: &MainWindow, estado: &Rc<RefCell<EstadoAudio>>) {
                 return;
             };
             e.servidor.credencial = None;
+            abas_servidor::conta_removida(&mut e, &ui);
             salvar_configuracao(&e);
             em_segundo_plano(&mut e.servidor, move || {
                 Resposta::Removido(esquecer(&salvo, &cofre::Sistema))
@@ -449,6 +452,7 @@ mod tests {
                 Falha::Servidor(Erro::NaoSubsonic),
                 Falha::Servidor(Erro::Http(502)),
                 Falha::Servidor(Erro::Recusa("trial".into())),
+                Falha::Servidor(Erro::NaoEncontrado),
             ];
             let mut textos: Vec<String> = falhas.iter().map(|f| texto_da_falha(f, &t)).collect();
             assert!(textos[5].contains("https://b.casa") && textos[9].contains("502"));

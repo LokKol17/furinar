@@ -183,6 +183,11 @@ impl Decodificado {
     /// duração exatos); o resto pelo symphonia e, se ele não conhece, pelo
     /// decodificador de Opus, com o `ffmpeg` de reserva.
     pub(crate) fn abrir(caminho: &Path) -> Option<Self> {
+        // Faixa do servidor não é arquivo, e a chave dela não é assunto do
+        // ffmpeg
+        if remotas::e_remota(&chave_caminho(caminho)) {
+            return None;
+        }
         let video = ffmpeg::e_video(caminho);
         if video
             && ffmpeg::disponivel()
@@ -359,7 +364,9 @@ pub(crate) fn abrir_fonte(
 
 /// Por que a faixa não abriu (chave de tradução `play_*`).
 fn motivo_falha(caminho: &Path) -> &'static str {
-    if !caminho.exists() {
+    if remotas::e_remota(&chave_caminho(caminho)) {
+        "play_remote"
+    } else if !caminho.exists() {
         "play_missing"
     } else if ffmpeg::so_com_ffmpeg(caminho) && !ffmpeg::disponivel() {
         "play_needs_ffmpeg"
@@ -372,10 +379,14 @@ fn motivo_falha(caminho: &Path) -> &'static str {
 /// clique simplesmente não fazia nada.
 fn avisar_falha(estado: &EstadoAudio, ui: &MainWindow, caminho: &Path, motivo: &str) {
     let lang = translations::get_translations(&estado.idioma);
-    let nome = caminho
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
+    // A faixa do servidor não tem nome de arquivo, só um id
+    let titulo = estado.remotas.faixa(&chave_caminho(caminho));
+    let nome = titulo.map(|t| t.titulo).unwrap_or_else(|| {
+        caminho
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default()
+    });
     let texto = lang
         .get(motivo)
         .copied()
@@ -1409,6 +1420,15 @@ mod tests {
             .status()
             .is_ok_and(|s| s.success())
             .then_some(caminho)
+    }
+
+    /// Faixa do servidor não é arquivo: nem chega ao ffmpeg.
+    #[test]
+    fn faixa_do_servidor_nao_abre_como_arquivo() {
+        let chave = Path::new("subsonic://1a2b3c4d/x");
+        assert!(Decodificado::abrir(chave).is_none());
+        assert_eq!(motivo_falha(chave), "play_remote");
+        assert_eq!(motivo_falha(Path::new("/nao/existe.mp3")), "play_missing");
     }
 
     #[test]

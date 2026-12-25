@@ -9,6 +9,7 @@
 // ---------------------------------------------------------------------
 
 import { I18n } from "i18n.slint";
+import { ServidorUi } from "servidor.slint";
 
 export struct LinhaPainel {
     titulo: string,
@@ -746,12 +747,14 @@ export component PainelBiblioteca inherits Rectangle {
         }
 
         if root.guia == 0 && root.total == 0 : Text {
+            x: 20px;
             y: 120px;
-            width: root.width;
-            text: I18n.library_empty;
+            width: root.width - 40px;
+            text: ServidorUi.aba_texto != "" ? ServidorUi.aba_texto : I18n.library_empty;
             color: #ffffff80;
             font-size: 14px;
             horizontal-alignment: center;
+            wrap: word-wrap;
         }
     }
 

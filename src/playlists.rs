@@ -10,6 +10,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::biblioteca::chave_caminho;
+use crate::remotas;
 use crate::track::{TrackInfo, normalizar_busca};
 
 pub const EXTENSAO: &str = "m3u8";
@@ -75,6 +76,8 @@ fn interpretar(texto: &str, base: &Path) -> Vec<String> {
                     };
                     PathBuf::from(resto)
                 }
+                // Faixa do servidor de música: a chave dela, como está
+                None if remotas::e_remota(l) => return Some(l.to_string()),
                 // Streams e outros esquemas não são arquivos
                 None if l.contains("://") => return None,
                 None => PathBuf::from(l),
@@ -246,10 +249,17 @@ mod tests {
     fn le_m3u_com_comentario_relativo_url_bom_e_crlf() {
         let base = Path::new("/musica/listas");
         let texto = "\u{feff}#EXTM3U\r\n#EXTINF:200,Banda - Faixa\r\n/musica/a.mp3\r\n\r\n\
-                     ../b.flac\r\nfile:///musica/c%20d.ogg\r\nhttp://radio/stream\r\n";
+                     ../b.flac\r\nfile:///musica/c%20d.ogg\r\nhttp://radio/stream\r\n\
+                     subsonic://1a2b3c4d/x%2Fy\r\n";
         assert_eq!(
             interpretar(texto, base),
-            vec!["/musica/a.mp3", "/musica/b.flac", "/musica/c d.ogg"]
+            vec![
+                "/musica/a.mp3",
+                "/musica/b.flac",
+                "/musica/c d.ogg",
+                // Faixa do servidor: a chave dela, como está
+                "subsonic://1a2b3c4d/x%2Fy"
+            ]
         );
     }
 
@@ -265,7 +275,8 @@ mod tests {
         let arquivo = dir.join("Minha.m3u8");
         let a = chave_caminho(&dir.join("a.mp3"));
         let b = chave_caminho(&dir.join("b c.mp3"));
-        let entradas = vec![a.clone(), b.clone()];
+        let remota = "subsonic://1a2b3c4d/x%2Fy".to_string();
+        let entradas = vec![a.clone(), remota, b.clone()];
         escrever(&arquivo, &entradas, |k| {
             (k == a).then(|| TrackInfo {
                 titulo: "Título".into(),

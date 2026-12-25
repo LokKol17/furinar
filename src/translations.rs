@@ -143,6 +143,37 @@ pub fn pt_br() -> Translations {
     t.insert("srv_refused", "O servidor recusou: {motivo}");
     t.insert("srv_removed", "Servidor removido.");
     t.insert("srv_removed_vault", "Servidor removido, mas não deu para apagar o token do cofre de senhas do sistema (item “Furinar”).");
+    t.insert("srv_open", "Do servidor…");
+    t.insert("srv_pick", "Playlists do servidor");
+    t.insert("srv_list_hint", "Falta alguma? No Navidrome, uma playlist importada de arquivo começa privada: só quem administra o servidor vê, até marcar como pública.");
+    t.insert("srv_settings", "Abrir configurações");
+    t.insert("srv_none", "Nenhum servidor de música cadastrado. Cadastre o seu nas configurações, em “Servidor de música”.");
+    t.insert("srv_loading", "Buscando no servidor…");
+    t.insert(
+        "srv_list_empty",
+        "Esta conta não tem nenhuma playlist no servidor.",
+    );
+    t.insert("srv_tab_empty", "Esta playlist está vazia no servidor.");
+    t.insert(
+        "srv_need_login",
+        "Falta a senha do servidor. Entre de novo nas configurações, em “Servidor de música”.",
+    );
+    t.insert(
+        "srv_not_found",
+        "Não existe mais no servidor, ou deixou de ser visível para esta conta.",
+    );
+    t.insert("srv_update_failed", "“{nome}” não foi atualizada: {motivo}");
+    t.insert("srv_tracks", "{n} faixas");
+    t.insert("srv_track_one", "1 faixa");
+    t.insert("srv_by", "de {u}");
+    t.insert(
+        "play_remote",
+        "“{nome}” está no servidor de música, e o Furinar ainda não toca de lá.",
+    );
+    t.insert(
+        "tags_remote",
+        "A faixa está no servidor: fica só como correção do Furinar.",
+    );
     t.insert("info_by_sound", "identificada pelo som");
     t.insert("info_nothing", "Nada encontrado.");
     t.insert(
@@ -520,6 +551,40 @@ pub fn en() -> Translations {
     t.insert("srv_refused", "The server refused: {motivo}");
     t.insert("srv_removed", "Server removed.");
     t.insert("srv_removed_vault", "Server removed, but the token couldn't be deleted from the system's password vault (item “Furinar”).");
+    t.insert("srv_open", "From the server…");
+    t.insert("srv_pick", "Server playlists");
+    t.insert("srv_list_hint", "Missing one? In Navidrome, a playlist imported from a file starts out private: only the server's admin sees it, until it's made public.");
+    t.insert("srv_settings", "Open settings");
+    t.insert(
+        "srv_none",
+        "No music server set up. Add yours in the settings, under “Music server”.",
+    );
+    t.insert("srv_loading", "Asking the server…");
+    t.insert(
+        "srv_list_empty",
+        "This account has no playlists on the server.",
+    );
+    t.insert("srv_tab_empty", "This playlist is empty on the server.");
+    t.insert(
+        "srv_need_login",
+        "The server password is missing. Sign in again in the settings, under “Music server”.",
+    );
+    t.insert(
+        "srv_not_found",
+        "It's no longer on the server, or this account can't see it anymore.",
+    );
+    t.insert("srv_update_failed", "“{nome}” wasn't updated: {motivo}");
+    t.insert("srv_tracks", "{n} tracks");
+    t.insert("srv_track_one", "1 track");
+    t.insert("srv_by", "by {u}");
+    t.insert(
+        "play_remote",
+        "“{nome}” is on the music server, and Furinar can't play from it yet.",
+    );
+    t.insert(
+        "tags_remote",
+        "The track is on the server: this stays as a Furinar-only fix.",
+    );
     t.insert("info_by_sound", "matched by sound");
     t.insert("info_nothing", "Nothing found.");
     t.insert(
