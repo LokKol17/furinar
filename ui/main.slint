@@ -1,5 +1,6 @@
 import { Tema, Barras, BotaoIcone, BotaoTitulo, BarraDeslizante, CampoBusca, CaixaSelecao, CampoTexto, BotaoTexto, Segmentado } from "theme.slint";
 import { I18n } from "i18n.slint";
+import { ServidorUi } from "servidor.slint";
 import { TelaImersiva } from "imersivo.slint";
 import { LinhaPainel, CartaoAlbum } from "painel.slint";
 import { JanelaInfo, CandidatoInfo, ItemRevisao, EdicaoInfo } from "info.slint";
@@ -1819,6 +1820,61 @@ export component MainWindow inherits Window {
                         wrap: word-wrap;
                     }
 
+                    // Servidor de música (API Subsonic)
+                    Text {
+                        text: I18n.srv_title;
+                        color: Tema.texto;
+                        font-size: 14px;
+                        font-weight: 700;
+                    }
+                    CampoTexto {
+                        texto <=> ServidorUi.endereco;
+                        placeholder: I18n.srv_address;
+                        aceito => { ServidorUi.conectar(); }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+
+                        CampoTexto {
+                            texto <=> ServidorUi.usuario;
+                            placeholder: I18n.srv_user;
+                            aceito => { ServidorUi.conectar(); }
+                        }
+                        CampoTexto {
+                            texto <=> ServidorUi.senha;
+                            placeholder: ServidorUi.dispensa_senha ? I18n.srv_password_saved : I18n.srv_password;
+                            senha: true;
+                            aceito => { ServidorUi.conectar(); }
+                        }
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 8px;
+
+                        BotaoTexto {
+                            opacity: ServidorUi.ocupado ? 0.5 : 1;
+                            texto: ServidorUi.salvo ? I18n.srv_test : I18n.srv_connect;
+                            clicado => { ServidorUi.conectar(); }
+                        }
+                        if ServidorUi.salvo: BotaoTexto {
+                            opacity: ServidorUi.ocupado ? 0.5 : 1;
+                            texto: I18n.srv_remove;
+                            clicado => { ServidorUi.remover(); }
+                        }
+                    }
+                    if ServidorUi.estado != "": Text {
+                        text: ServidorUi.estado;
+                        color: Tema.texto;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: I18n.srv_desc;
+                        font-size: 12px;
+                        color: Tema.texto_suave;
+                        wrap: word-wrap;
+                    }
+
                     // Fundo do modo imersivo
                     Text {
                         text: I18n.bg_label;
@@ -2015,4 +2071,4 @@ export component MainWindow inherits Window {
     }
 }
 
-export { I18n, LinhaPainel, CartaoAlbum, CandidatoInfo, ItemRevisao, EdicaoInfo }
+export { I18n, ServidorUi, LinhaPainel, CartaoAlbum, CandidatoInfo, ItemRevisao, EdicaoInfo }

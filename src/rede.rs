@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use serde::de::DeserializeOwned;
 
 /// O MusicBrainz exige um User-Agent que identifique o app e um contato.
-const USER_AGENT: &str = concat!(
+pub const USER_AGENT: &str = concat!(
     "Furinar/",
     env!("CARGO_PKG_VERSION"),
     " ( https://github.com/LokKol17/furinar )"

@@ -8,6 +8,7 @@ mod audio_ffmpeg;
 mod biblioteca;
 mod buscador;
 mod capa;
+mod cofre;
 mod config;
 mod deezer;
 mod discord;
@@ -32,7 +33,9 @@ mod ponte_playlists;
 mod rede;
 mod reproducao;
 mod scrobble;
+mod servidor;
 mod sono;
+mod subsonic;
 mod track;
 mod transicao;
 mod translations;
@@ -42,6 +45,8 @@ mod web_ui;
 
 #[cfg(test)]
 mod captura;
+#[cfg(test)]
+mod servidor_falso;
 
 use estado::*;
 use listas::*;
@@ -249,6 +254,15 @@ fn aplicar_idioma(idioma: &str, ui: &MainWindow) {
     i18n.set_lastfm_finish(g("lastfm_finish"));
     i18n.set_lastfm_disconnect(g("lastfm_disconnect"));
     i18n.set_scrobble_desc(g("scrobble_desc"));
+    i18n.set_srv_title(g("srv_title"));
+    i18n.set_srv_desc(g("srv_desc"));
+    i18n.set_srv_address(g("srv_address"));
+    i18n.set_srv_user(g("srv_user"));
+    i18n.set_srv_password(g("srv_password"));
+    i18n.set_srv_password_saved(g("srv_password_saved"));
+    i18n.set_srv_connect(g("srv_connect"));
+    i18n.set_srv_test(g("srv_test"));
+    i18n.set_srv_remove(g("srv_remove"));
     i18n.set_tip_sort(g("tip_sort"));
     i18n.set_key_space(g("key_space"));
     i18n.set_tip_favorite(g("tip_favorite"));
@@ -445,6 +459,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ui.set_lastfm_chave(config.lastfm_chave.as_str().into());
         ui.set_lastfm_segredo(config.lastfm_segredo.as_str().into());
         publicar_lastfm(&e, &ui);
+        e.servidor.salvo = config.servidor.clone();
+        servidor::publicar(&e, &ui);
         // O que ficou de uma sessão sem rede vai agora
         enviar_fila_scrobble(&mut e);
         ui.set_discord(config.discord);
@@ -561,6 +577,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     web_ui::ligar(&ui, &estado);
     plataforma::ligar(&ui, &estado);
     ponte_playlists::ligar(&ui, &estado);
+    servidor::ligar(&ui, &estado);
 
     {
         let estado = estado.clone();
@@ -657,6 +674,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 atualizar_progresso(&mut e, &ui);
                 verificar_sono(&mut e, &ui);
                 processar_web(&mut e, &ui);
+                servidor::processar(&mut e, &ui);
                 atualizar_discord(&mut e);
                 atualizar_scrobble(&mut e);
                 atualizar_mini(&e, &ui);

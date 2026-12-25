@@ -250,6 +250,8 @@ pub(crate) struct EstadoAudio {
     pub(crate) avisada: Option<String>,
     pub(crate) lastfm_token: Option<String>,
     pub(crate) lastfm_usuario: String,
+    /// Servidor de música (API Subsonic).
+    pub(crate) servidor: servidor::EstadoServidor,
     /// Tela de informações: faixa (chave) e candidatos da última busca.
     pub(crate) info_chave: Option<String>,
     pub(crate) info_candidatos: Vec<metadados::Candidato>,
@@ -334,6 +336,7 @@ impl Default for EstadoAudio {
             avisada: None,
             lastfm_token: None,
             lastfm_usuario: String::new(),
+            servidor: servidor::EstadoServidor::default(),
             info_chave: None,
             info_candidatos: Vec::new(),
             revisao: Vec::new(),
@@ -420,6 +423,7 @@ pub(crate) fn salvar_configuracao(estado: &EstadoAudio) {
         lastfm_segredo: estado.contas.lastfm_segredo.clone(),
         lastfm_sessao: estado.contas.lastfm_sessao.clone(),
         lastfm_usuario: estado.lastfm_usuario.clone(),
+        servidor: estado.servidor.salvo.clone(),
         replaygain: estado.replaygain,
         fundo_reativo: estado.fundo_reativo,
         volume: estado.volume_atual,

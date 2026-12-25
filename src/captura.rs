@@ -116,6 +116,16 @@ fn captura_modo_normal() {
     if std::env::var_os("FURINAR_CAPTURA_CONFIG").is_some() {
         ui.set_config_aberta(true);
     }
+    // FURINAR_CAPTURA_SERVIDOR=<texto de estado>: cartão do servidor de
+    // música com uma conta salva
+    if let Ok(texto) = std::env::var("FURINAR_CAPTURA_SERVIDOR") {
+        let cartao = ui.global::<ServidorUi>();
+        cartao.set_salvo(true);
+        cartao.set_dispensa_senha(true);
+        cartao.set_endereco("https://musica.exemplo.com".into());
+        cartao.set_usuario("furinar".into());
+        cartao.set_estado(texto.into());
+    }
     if mini {
         ui.set_modo_mini(true);
         let t = &e.pastas[pasta].tracks[2];

@@ -11,6 +11,7 @@ e o projeto adere ao [Semantic Versioning](https://semver.org/).
 
 - Arquivos `.opus`, com decodificador próprio (não precisa do `ffmpeg`): tags, capa, letra, seek, gapless e crossfade como nos outros formatos. Só o Opus com mais de dois canais ainda depende do `ffmpeg`. Entram no "Abrir com" (Linux e instalador do Windows).
 - Volume igualado também no Opus: lê `R128_TRACK_GAIN` (ou `R128_ALBUM_GAIN`), a tag que o formato usa no lugar do ReplayGain, convertida para a mesma referência. Um Opus e um MP3 com ReplayGain tocam no mesmo volume.
+- Conta de um servidor de música com a API Subsonic (Navidrome, Gonic...) nas configurações. A senha não é guardada: só um token, no cofre de senhas do sistema (KWallet, GNOME Keyring, Gerenciador de Credenciais do Windows). Sem cofre, a senha é pedida a cada abertura.
 
 ### Corrigido
 

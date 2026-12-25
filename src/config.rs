@@ -4,6 +4,20 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+/// Servidor de música (API Subsonic). Nem a senha nem o token entram aqui:
+/// o token fica no cofre do sistema, guardado pelo `codigo`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ServidorSalvo {
+    /// Fixado no cadastro: as chaves das faixas usam ele, não o endereço,
+    /// que pode mudar.
+    pub codigo: String,
+    pub endereco: String,
+    pub usuario: String,
+    /// `false` = sem cofre: a senha é pedida a cada abertura.
+    #[serde(default)]
+    pub no_cofre: bool,
+}
+
 #[derive(Serialize, Deserialize)]
 pub struct AppConfig {
     /// Campo antigo (uma pasta só). Existe apenas para migrar configs antigas.
@@ -82,6 +96,8 @@ pub struct AppConfig {
     pub lastfm_sessao: String,
     #[serde(default)]
     pub lastfm_usuario: String,
+    #[serde(default)]
+    pub servidor: Option<ServidorSalvo>,
     #[serde(default = "verdadeiro")]
     pub replaygain: bool,
     /// Fundo do modo imersivo pulsando com os graves. Desligado por padrão:
@@ -133,6 +149,7 @@ impl Default for AppConfig {
             lastfm_segredo: String::new(),
             lastfm_sessao: String::new(),
             lastfm_usuario: String::new(),
+            servidor: None,
             replaygain: true,
             fundo_reativo: false,
             escanear_subpastas: false,
@@ -379,6 +396,24 @@ mod tests {
         // reativo (mais CPU) só se a pessoa ligar
         assert!(config.replaygain && !config.fundo_reativo);
         assert_eq!(config.crossfade, 0);
+    }
+
+    #[test]
+    fn servidor_vai_e_volta_no_json() {
+        let salvo = ServidorSalvo {
+            codigo: "1a2b3c4d".into(),
+            endereco: "https://musica.casa".into(),
+            usuario: "ana".into(),
+            no_cofre: true,
+        };
+        let config = AppConfig {
+            servidor: Some(salvo.clone()),
+            ..Default::default()
+        };
+        let json = serde_json::to_string(&config).unwrap();
+        assert_eq!(AppConfig::desde_json(&json).servidor, Some(salvo));
+        // Configuração de uma versão sem servidor
+        assert_eq!(AppConfig::desde_json("{}").servidor, None);
     }
 
     #[test]

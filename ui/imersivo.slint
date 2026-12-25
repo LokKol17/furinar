@@ -7,6 +7,7 @@
 
 import { Tema, BarraDeslizante, Dica } from "theme.slint";
 import { I18n } from "i18n.slint";
+import { ServidorUi } from "servidor.slint";
 import { PainelBiblioteca, LinhaPainel, CartaoAlbum } from "painel.slint";
 
 // Botão redondo e translúcido, para ficar sobre qualquer fundo
@@ -190,6 +191,7 @@ component CampoImersivo inherits Rectangle {
     in property <string> placeholder: "";
     in property <color> cor;
     callback editado(string);
+    callback aceito();
 
     height: 34px;
     border-radius: 10px;
@@ -216,6 +218,7 @@ component CampoImersivo inherits Rectangle {
         input-type: root.senha ? InputType.password : InputType.text;
         text <=> root.texto;
         edited => { root.editado(self.text); }
+        accepted => { root.aceito(); }
     }
 }
 
@@ -1254,6 +1257,70 @@ export component TelaImersiva inherits Rectangle {
                         }
                         Text {
                             text: root.scrobble_estado != "" ? root.scrobble_estado : I18n.scrobble_desc;
+                            color: #ffffff80;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                        }
+                    }
+
+                    // Servidor de música (API Subsonic)
+                    VerticalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        spacing: 6px;
+
+                        Text {
+                            text: I18n.srv_title;
+                            color: #ffffff;
+                            font-size: 14px;
+                            font-weight: 700;
+                        }
+                        CampoImersivo {
+                            texto <=> ServidorUi.endereco;
+                            placeholder: I18n.srv_address;
+                            cor: root.destaque;
+                            aceito => { ServidorUi.conectar(); }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+
+                            CampoImersivo {
+                                texto <=> ServidorUi.usuario;
+                                placeholder: I18n.srv_user;
+                                cor: root.destaque;
+                                aceito => { ServidorUi.conectar(); }
+                            }
+                            CampoImersivo {
+                                texto <=> ServidorUi.senha;
+                                placeholder: ServidorUi.dispensa_senha ? I18n.srv_password_saved : I18n.srv_password;
+                                senha: true;
+                                cor: root.destaque;
+                                aceito => { ServidorUi.conectar(); }
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 8px;
+
+                            BotaoTexto {
+                                opacity: ServidorUi.ocupado ? 0.5 : 1;
+                                texto: ServidorUi.salvo ? I18n.srv_test : I18n.srv_connect;
+                                clicado => { ServidorUi.conectar(); }
+                            }
+                            if ServidorUi.salvo : BotaoTexto {
+                                opacity: ServidorUi.ocupado ? 0.5 : 1;
+                                texto: I18n.srv_remove;
+                                clicado => { ServidorUi.remover(); }
+                            }
+                        }
+                        if ServidorUi.estado != "" : Text {
+                            text: ServidorUi.estado;
+                            color: #ffffffb3;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                        }
+                        Text {
+                            text: I18n.srv_desc;
                             color: #ffffff80;
                             font-size: 12px;
                             wrap: word-wrap;

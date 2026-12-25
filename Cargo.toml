@@ -22,7 +22,7 @@ priority = "optional"
 
 [features]
 default = ["mpris"]
-mpris = ["dep:souvlaki"]
+mpris = ["dep:souvlaki", "dep:dbus-secret-service"]
 
 [dependencies]
 slint = { version = "1", default-features = false, features = [
@@ -106,6 +106,7 @@ windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
+    "Win32_Security_Credentials",
     "Win32_System_Com",
     "Win32_System_LibraryLoader",
     "Win32_UI_Controls",
@@ -116,6 +117,9 @@ windows = { version = "0.62", features = [
 [target.'cfg(target_os = "linux")'.dependencies]
 # madvise (memoria::aparar) e, na glibc, mallopt/malloc_trim
 libc = "0.2"
+# Cofre de senhas (Secret Service), pelo mesmo libdbus do souvlaki. Sem as
+# features de criptografia: o D-Bus da sessão é local.
+dbus-secret-service = { version = "4.2", optional = true }
 
 [build-dependencies]
 slint-build = "1"

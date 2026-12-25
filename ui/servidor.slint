@@ -1,0 +1,16 @@
+// Cartão "Servidor de música" das configurações: dados e ações, um só para o
+// modo normal e o imersivo (cada um desenha com os seus controles).
+export global ServidorUi {
+    in-out property <string> endereco;
+    in-out property <string> usuario;
+    /// Só até conectar: some assim que vira token
+    in-out property <string> senha;
+    /// Há uma conta salva
+    in property <bool> salvo;
+    /// Dá para conectar com a senha em branco (o token está guardado)
+    in property <bool> dispensa_senha;
+    in property <bool> ocupado;
+    in property <string> estado;
+    callback conectar();
+    callback remover();
+}

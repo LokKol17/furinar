@@ -98,6 +98,51 @@ pub fn pt_br() -> Translations {
         "Autorize no navegador e clique em Concluir.",
     );
     t.insert("lastfm_connected", "Conectado como {u}");
+    t.insert("srv_title", "Servidor de música");
+    t.insert("srv_desc", "Navidrome, Gonic ou outro com a API Subsonic. A senha não fica guardada: só um token, no cofre de senhas do sistema.");
+    t.insert("srv_address", "Endereço (https://musica.exemplo.com)");
+    t.insert("srv_user", "Usuário");
+    t.insert("srv_password", "Senha");
+    t.insert("srv_password_saved", "Senha (já salva)");
+    t.insert("srv_connect", "Conectar");
+    t.insert("srv_test", "Testar conexão");
+    t.insert("srv_remove", "Remover servidor");
+    t.insert("srv_connecting", "Conectando…");
+    t.insert("srv_saved", "Conta salva: {u} em {servidor}");
+    t.insert("srv_connected", "Conectado como {u} ({servidor}).");
+    t.insert("srv_no_vault", "Sem acesso ao cofre de senhas do sistema: a senha vai ser pedida a cada abertura do Furinar.");
+    t.insert(
+        "srv_no_https",
+        "Atenção: sem HTTPS, alguém na mesma rede pode copiar o acesso.",
+    );
+    t.insert("srv_missing", "Preencha o usuário e a senha.");
+    t.insert(
+        "srv_bad_address",
+        "Endereço inválido. Use algo como https://musica.exemplo.com.",
+    );
+    t.insert("srv_offline", "Não deu para falar com o servidor. Confira o endereço; se ele não usa HTTPS, comece com http://.");
+    t.insert("srv_certificate", "O certificado HTTPS do servidor não é válido ou não é reconhecido, então o Furinar não conectou.");
+    t.insert("srv_timeout", "O servidor demorou demais para responder.");
+    t.insert(
+        "srv_redirect",
+        "Esse endereço redireciona para {destino}. Use o endereço final.",
+    );
+    t.insert("srv_login", "Usuário ou senha errados.");
+    t.insert(
+        "srv_no_token",
+        "O servidor não aceita login por token nesta conta (acontece com LDAP).",
+    );
+    t.insert(
+        "srv_not_subsonic",
+        "O endereço respondeu, mas não com a API Subsonic. Confira se é o do servidor de música.",
+    );
+    t.insert(
+        "srv_http_error",
+        "O servidor está com problemas (erro {n}). Tente de novo mais tarde.",
+    );
+    t.insert("srv_refused", "O servidor recusou: {motivo}");
+    t.insert("srv_removed", "Servidor removido.");
+    t.insert("srv_removed_vault", "Servidor removido, mas não deu para apagar o token do cofre de senhas do sistema (item “Furinar”).");
     t.insert("info_by_sound", "identificada pelo som");
     t.insert("info_nothing", "Nada encontrado.");
     t.insert(
@@ -427,6 +472,54 @@ pub fn en() -> Translations {
         "Authorize in the browser, then click Finish.",
     );
     t.insert("lastfm_connected", "Connected as {u}");
+    t.insert("srv_title", "Music server");
+    t.insert("srv_desc", "Navidrome, Gonic or another one with the Subsonic API. Your password isn't stored: only a token, in the system's password vault.");
+    t.insert("srv_address", "Address (https://music.example.com)");
+    t.insert("srv_user", "Username");
+    t.insert("srv_password", "Password");
+    t.insert("srv_password_saved", "Password (saved)");
+    t.insert("srv_connect", "Connect");
+    t.insert("srv_test", "Test connection");
+    t.insert("srv_remove", "Remove server");
+    t.insert("srv_connecting", "Connecting…");
+    t.insert("srv_saved", "Saved account: {u} at {servidor}");
+    t.insert("srv_connected", "Connected as {u} ({servidor}).");
+    t.insert("srv_no_vault", "Couldn't use the system's password vault: Furinar will ask for the password every time it opens.");
+    t.insert(
+        "srv_no_https",
+        "Careful: without HTTPS, someone on the same network can copy your access.",
+    );
+    t.insert("srv_missing", "Fill in the username and password.");
+    t.insert(
+        "srv_bad_address",
+        "Invalid address. Use something like https://music.example.com.",
+    );
+    t.insert("srv_offline", "Couldn't reach the server. Check the address; if it doesn't use HTTPS, start it with http://.");
+    t.insert(
+        "srv_certificate",
+        "The server's HTTPS certificate is invalid or not recognized, so Furinar didn't connect.",
+    );
+    t.insert("srv_timeout", "The server took too long to answer.");
+    t.insert(
+        "srv_redirect",
+        "That address redirects to {destino}. Use the final address.",
+    );
+    t.insert("srv_login", "Wrong username or password.");
+    t.insert(
+        "srv_no_token",
+        "The server doesn't accept token login for this account (happens with LDAP).",
+    );
+    t.insert(
+        "srv_not_subsonic",
+        "The address answered, but not with the Subsonic API. Check that it's your music server's.",
+    );
+    t.insert(
+        "srv_http_error",
+        "The server is having problems (error {n}). Try again later.",
+    );
+    t.insert("srv_refused", "The server refused: {motivo}");
+    t.insert("srv_removed", "Server removed.");
+    t.insert("srv_removed_vault", "Server removed, but the token couldn't be deleted from the system's password vault (item “Furinar”).");
     t.insert("info_by_sound", "matched by sound");
     t.insert("info_nothing", "Nothing found.");
     t.insert(
