@@ -7,6 +7,8 @@ e o projeto adere ao [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.13.0] — 2026-12-25
+
 ### Adicionado
 
 - Arquivos `.opus`, com decodificador próprio (não precisa do `ffmpeg`): tags, capa, letra, seek, gapless e crossfade como nos outros formatos. Só o Opus com mais de dois canais ainda depende do `ffmpeg`. Entram no "Abrir com" (Linux e instalador do Windows).

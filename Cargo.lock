@@ -1564,7 +1564,7 @@ dependencies = [
 
 [[package]]
 name = "furinar"
-version = "1.12.1"
+version = "1.13.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
