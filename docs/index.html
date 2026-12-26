@@ -1,36 +1,31 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <!-- Primary Meta -->
-  <title>Furinar — A light, fast, local music player</title>
+  <title>Furinar — A light, fast music player</title>
   <meta name="description"
-    content="Furinar is a lightweight, native desktop music player built with Rust. About 12 MB of RAM while playing on Windows, 20 MB on Linux, gapless and crossfade, synced and karaoke lyrics, an immersive fullscreen mode and web metadata. Windows & Linux.">
+    content="Furinar is a lightweight, native desktop music player built with Rust. About 12 MB of RAM while playing on Windows, 20 MB on Linux. Local folders, Subsonic servers, karaoke lyrics and a fullscreen mode.">
   <meta name="author" content="LokKol17">
-  <meta name="keywords"
-    content="music player, local music, lightweight, desktop app, Rust, Windows, Linux, audio player, Furinar">
+  <meta name="theme-color" content="#0B1624">
+  <link rel="canonical" href="https://lokkol17.github.io/furinar/">
 
-  <!-- Open Graph -->
-  <meta property="og:title" content="Furinar — A light, fast, local music player">
+  <!-- O endereço da imagem precisa ser completo: as redes não resolvem caminho relativo -->
+  <meta property="og:title" content="Furinar — A light, fast music player">
   <meta property="og:description"
-    content="A native desktop music player that opens in milliseconds and uses 12 to 20 MB of RAM while playing. Immersive fullscreen mode, karaoke lyrics, web metadata, Discord and scrobbling.">
+    content="A native desktop music player that opens in milliseconds and uses 12 to 20 MB of RAM while playing. Windows and Linux.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://lokkol17.github.io/furinar/">
-  <meta property="og:image" content="screenshot-player-dark.png">
-
-  <!-- Twitter Card -->
+  <meta property="og:image" content="https://lokkol17.github.io/furinar/site/en/previa.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Furinar in fullscreen, with synced lyrics over a moonlit sea">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Furinar — A light, fast, local music player">
-  <meta name="twitter:description" content="Native desktop music player. 12–20 MB of RAM while playing. Windows & Linux.">
-  <meta name="twitter:image" content="screenshot-player-dark.png">
 
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="furinar_icon.png">
+  <link rel="icon" type="image/png" href="site/favicon.png">
 
-  <!-- Fonts: Clean modern sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -46,13 +41,12 @@
   <nav class="navbar" role="navigation" aria-label="Main navigation">
     <div class="nav-inner">
       <a href="#" class="nav-logo" aria-label="Furinar — home">
-        <img src="furinar_icon.png" alt="Furinar logo" class="nav-logo-icon" width="24" height="24">
+        <img src="site/chapeu.webp" alt="Furinar logo" class="nav-logo-icon" width="24" height="24">
         <span class="nav-logo-text">FURINAR</span>
       </a>
       <div class="nav-links">
         <a href="#whats-new" data-i18n="nav.news">What's new</a>
         <a href="#features" data-i18n="nav.features">Features</a>
-        <a href="#showcase" data-i18n="nav.gallery">Gallery</a>
         <a href="#download" data-i18n="nav.download">Download</a>
         <a href="https://github.com/LokKol17/furinar" target="_blank" rel="noopener noreferrer" class="nav-github">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -74,10 +68,9 @@
         <span></span><span></span><span></span>
       </button>
     </div>
-    <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
+    <div class="mobile-menu" id="mobile-menu">
       <a href="#whats-new" data-i18n="nav.news">What's new</a>
       <a href="#features" data-i18n="nav.features">Features</a>
-      <a href="#showcase" data-i18n="nav.gallery">Gallery</a>
       <a href="#download" data-i18n="nav.download">Download</a>
       <a href="https://github.com/LokKol17/furinar" target="_blank" rel="noopener noreferrer">GitHub</a>
       <div class="mobile-lang-wrap">
@@ -90,661 +83,161 @@
     </div>
   </nav>
 
-  <!-- ===== HERO ===== -->
-  <header class="hero" role="banner">
-    <div class="container hero-content">
-      <div class="hero-icon-wrap">
-        <img src="furinar_icon.png" alt="Furinar" class="hero-icon" width="130" height="130">
-      </div>
-
-      <h1 class="hero-title" data-i18n="hero.title">
-        Your music.<br>
-        <em>Nothing else.</em>
-      </h1>
-
-      <p class="hero-subtitle" data-i18n="hero.subtitle">
-        A native desktop music player that opens in milliseconds
-        and stays out of your way — no browser engine, no unnecessary overhead.
-      </p>
-
-      <div class="hero-stat-row" aria-label="Memory usage">
-        <div class="hero-stat">
-          <span class="stat-value">12–20</span>
-          <span class="stat-unit">MB</span>
-          <span class="stat-label" data-i18n="hero.ram">of RAM while playing</span>
+  <!-- ===== TOPO ===== -->
+  <header class="hero">
+    <div class="container">
+      <div class="hero-texto">
+        <div class="hero-marca">
+          <img src="site/chapeu.webp" alt="" class="hero-icon" width="112" height="112">
+          <h1 class="hero-title" data-i18n="hero.title">Your music.<br><em>Nothing else.</em></h1>
         </div>
-        <div class="stat-divider" aria-hidden="true"></div>
-        <p class="stat-context" data-i18n="hero.tab">Less than a single browser tab</p>
-      </div>
-
-      <div class="hero-ctas">
-        <a href="https://github.com/LokKol17/furinar/releases/latest/download/furinar-windows-x86_64-setup.exe"
-          class="btn btn-primary" id="hero-download-btn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+        <div class="hero-acao">
+          <p class="hero-subtitle" data-i18n="hero.subtitle">A native music player for Windows and Linux. It opens in milliseconds and stays out of your way.</p>
+          <div class="hero-ctas">
+            <a href="https://github.com/LokKol17/furinar/releases/latest/download/furinar-windows-x86_64-setup.exe"
+              class="btn btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
             <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
-          <span data-i18n="hero.download_win">Download for Windows</span>
-        </a>
-        <a href="https://github.com/LokKol17/furinar" target="_blank" rel="noopener noreferrer" class="btn btn-ghost"
-          id="hero-github-btn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path
-              d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
-          </svg>
-          <span data-i18n="hero.view_github">View on GitHub</span>
-        </a>
+              <span data-i18n="hero.download_win">Download for Windows</span>
+            </a>
+            <a href="#download" class="btn btn-ghost" data-i18n="hero.download_linux">Get it for Linux</a>
+          </div>
+        </div>
       </div>
-
-      <div class="hero-platforms">
-        <span class="platform-tag">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path
-              d="M3 5.557L10.294 4.5v7.07H3v-6.013zM11.168 4.374L21 3v8.57h-9.832V4.374zM3 12.432h7.294v7.029L3 18.443V12.432zM11.168 12.572H21v8.47l-9.832-1.38V12.572z" />
-          </svg>
-          Windows
-        </span>
-        <span class="platform-tag">
-          <svg width="13" height="13" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
-            <path
-              d="M15.6 8.1c0 .1-.1.1-.1.1h-.1c-.1 0-.1-.1-.2-.2 0 0-.1-.1-.1-.2s0-.1.1-.1l.2.1c.1.1.2.2.2.3m-1.9-1c0-.5-.2-.8-.5-.8 0 0 0 .1-.1.1v.2h.3c0 .2.1.3.1.5h.2m3.6-.5c.2 0 .3.2.4.5h.2c-.1-.1-.1-.2-.1-.3 0-.1 0-.2-.1-.3-.1-.1-.2-.2-.3-.2 0 0-.1.1-.2.1 0 .1.1.1.1.2m-3.1 1.6c-.1 0-.1 0-.1-.1s0-.2.1-.3c.2 0 .3-.1.3-.1.1 0 .1.1.1.1 0 .1-.1.2-.3.4h-.1m-1.1-.1c-.4-.2-.5-.5-.5-1 0-.3 0-.5.2-.7.1-.2.3-.3.5-.3s.3.1.5.3c.1.3.2.6.2.9v.2h.1v-.1c.1 0 .1-.2.1-.6 0-.3 0-.6-.2-.9-.2-.3-.4-.5-.8-.5-.3 0-.6.2-.7.5-.2.4-.2.7-.2 1.2 0 .4.1.8.6 1.2 0-.1.1-.1.2-.2m12.8 14.5c.1 0 .1 0 .1-.1 0-.2-.1-.5-.4-.8-.3-.3-.8-.5-1.4-.6h-.4c-.1 0-.3 0-.4-.1.3-1 .4-1.8.4-2.5 0-1-.2-1.7-.6-2.4-.4-.6-.8-.9-1.3-1-.1.1-.1.1-.1.2.5.2 1 .6 1.3 1.2.3.7.4 1.3.4 2.1 0 .6-.1 1.4-.5 2.5-.4.2-.8.5-1.1 1.1 0 .1 0 .1.1.1 0 0 .1-.1.2-.3l.5-.5c.3-.2.5-.3.8-.3.5 0 1 .1 1.3.2.4.1.6.3.7.4.1.2.2.3.3.4 0 .3.1.4.1.4M16.5 7.7c-.1-.1-.1-.3-.1-.5 0-.4 0-.6.2-.9.2-.2.4-.3.6-.3.3 0 .5.2.7.4.1.3.2.5.2.8 0 .5-.2.8-.6.9 0 0 .1.1.2.1.2 0 .3.1.5.2.1-.6.2-1 .2-1.5 0-.6-.1-1-.3-1.3-.3-.3-.6-.4-1-.4-.3 0-.6.1-.9.3-.2.3-.3.5-.3.8 0 .5.1.9.3 1.3.1 0 .2.1.3.1m1.2 1.7c-1.3.9-2.4 1.3-3.2 1.3-.7 0-1.4-.3-2.1-.8.1.2.2.4.3.5l.6.6c.4.4.9.6 1.4.6.7 0 1.5-.4 2.6-1.1l.9-.6c.2-.2.4-.4.4-.7 0-.1 0-.2-.1-.2 0-.3-.5-.6-1.5-.9-.9-.4-1.6-.6-2.1-.6-.3 0-.8.2-1.5.6-.6.4-1 .8-1 1.2 0 0 .1.1.2.3.6.5 1.2.8 1.8.8.8 0 1.8-.4 3.2-1.4v.2c.1.1.1.2.1.2m2.4 20.7c.4.8 1.1 1.2 1.9 1.2.2 0 .4 0 .6-.1.2 0 .4-.1.5-.2.1-.1.2-.1.3-.2.2-.1.2-.1.3-.2l1.7-1.5c.4-.3.8-.6 1.3-.9l1-.5c.3-.1.5-.2.7-.4.1-.2.2-.3.2-.6s-.2-.5-.4-.7c-.2-.2-.4-.3-.6-.3-.2-.1-.4-.2-.7-.5-.2-.3-.4-.6-.5-1.1l-.1-.6c-.1-.3-.1-.5-.2-.6H26c-.1 0-.3.1-.4.3l-.6.6c-.1.2-.4.4-.6.6-.3.2-.6.3-.8.3-.8 0-1.2-.2-1.5-.7-.2-.3-.3-.7-.4-1.1-.2-.2-.3-.3-.5-.3-.5 0-.7.5-.7 1.6V27.3c0 .1-.1.3-.1.6-.1.3-.1.7-.1 1.1l-.2 1.1m-14.9-.6c1 .1 2.1.4 3.3.9 1.2.5 2 .7 2.3.7.7 0 1.3-.3 1.8-.9.1-.2.1-.4.1-.7 0-1-.6-2.2-1.8-3.7l-.7-.9c-.1-.2-.3-.5-.5-.9s-.4-.7-.6-.9c-.1-.2-.3-.5-.6-.7-.3-.2-.6-.4-.9-.5-.4.1-.7.2-.9.4s-.2.4-.2.6c0 .2-.1.4-.2.4-.1.1-.3.1-.5.2h-.6c-.5 0-.9.1-1.1.2-.3.3-.4.6-.4 1 0 .2 0 .4.1.8s.1.7.1.9c0 .4-.1.8-.4 1.3-.3.4-.4.8-.4 1 .2.4.9.7 2.1.8m3.4-9.3c0-.7.2-1.5.6-2.4.4-.9.7-1.5 1.1-1.9 0-.1-.1-.1-.2-.1l-.1-.2c-.3.3-.7 1-1.1 2.1-.4.9-.7 1.8-.7 2.4 0 .5.1.9.3 1.2.2.3.8.8 1.6 1.5l1.1.7c1.2 1 1.8 1.7 1.8 2.1 0 .2-.1.4-.4.7-.2.2-.5.4-.7.4v.1l.3.6c.4.6 1.4.9 2.6.9 2.3 0 4-.9 5.3-2.8 0-.5 0-.8-.1-1v-.4c0-.7.1-1.2.3-1.5.2-.3.4-.5.7-.5.2 0 .4.1.6.2.1-.8.1-1.5.1-2.1 0-.9 0-1.7-.2-2.4-.1-.6-.3-1.1-.5-1.5l-.6-.9c-.2-.3-.3-.6-.5-.9-.1-.4-.2-.7-.2-1.2-.3-.5-.5-1-.8-1.5-.2-.5-.4-1-.6-1.4l-.9.7c-1 .7-1.8 1-2.6 1-.6 0-1.1-.1-1.4-.5l-.6-.5c0 .3-.1.7-.3 1.1l-.6 1.2c-.3.7-.4 1.1-.5 1.4 0 .2-.1.4-.1.4l-.8 1.5c-.8 1.5-1.3 3-1.3 4.1 0 .2 0 .5.1.7-.5-.3-.7-.7-.7-1.3m7.4 9.7c-1.3 0-2.4.2-3.1.5-.5.6-1.1.9-1.9.9-.5 0-1.3-.2-2.4-.6-1.1-.4-2-.7-2.9-.8-.1 0-.3-.1-.6-.1s-.6-.1-.8-.1c-.2 0-.5-.1-.7-.2-.3-.1-.5-.2-.6-.3-.1-.1-.2-.3-.2-.4 0-.2 0-.3.1-.5s.2-.3.3-.4c.1-.1.1-.2.2-.3.1-.1.1-.2.1-.3 0-.1.1-.2.1-.3v-.3s0-.4-.1-1c-.1-.5-.1-.9-.1-1 0-.5.1-.8.3-1.1.2-.3.4-.4.7-.4h1.2c.1 0 .2-.1.5-.2.1-.2.1-.3.2-.4.1-.1.1-.2.1-.3 0-.1 0-.1.1-.2 0-.1.1-.2.2-.2-.1-.1-.1-.2-.1-.4v-.3c0-.4.2-.9.5-1.6l.4-.6.7-1.4c.2-.4.4-1 .6-1.8.2-.7.6-1.4 1.2-2.2l.8-.9c.5-.6.9-1.1 1.1-1.5.2-.4.3-.9.3-1.3 0-.2-.1-.8-.2-1.8s-.2-2.1-.2-3c0-.7.1-1.2.2-1.7s.4-1 .7-1.4c.3-.4.7-.8 1.3-1 .6-.2 1.3-.3 2.2-.3.3 0 .6 0 .9.1.3 0 .7.1 1.2.3.4.2.8.4 1.1.7.2.2.6.7.9 1.2.2.6.4 1.2.5 2.1.1.5.1 1 .2 1.7 0 .6.1 1 .1 1.3.1.3.1.7.2 1.2.1.4.2.8.4 1.1.2.4.4.8.7 1.2.3.5.7 1 1.1 1.6.9 1 1.6 2.2 2.1 3.3.5 1 .8 2.4.8 3.8 0 .7-.1 1.4-.3 2.1.2 0 .3.1.4.2s.2.5.3.9l.1.8c.1.2.2.4.5.6.2.2.4.3.7.5.2.1.5.2.7.4.2.2.3.4.3.6 0 .3-.1.6-.3.8-.2.2-.4.3-.7.4l-1.2.6c-.5.3-1 .7-1.5 1.1l-1 .9c-.4.4-.8.7-1.1.9-.3.2-.7.3-1.1.3l-.7-.1c-.8-.2-1.3-.6-1.6-1.3-1.8 0-3.1-.1-3.9-.1" />
-          </svg>
-          Linux
-        </span>
-        <span class="platform-tag">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="16 18 22 12 16 6" />
-            <polyline points="8 6 2 12 8 18" />
-          </svg>
-          <span data-i18n="hero.built_rust">Built with Rust</span>
-        </span>
-      </div>
-    </div>
-
-    <div class="hero-screenshot-wrap">
-      <div class="screenshot-frame" aria-label="Furinar player screenshot">
-        <img src="screenshot-player-dark.png"
-          alt="Furinar music player — dark theme showing playlist and playback controls" class="hero-screenshot"
-          loading="eager" width="500">
-      </div>
+      <figure class="hero-demo">
+        <div class="midia">
+          <video src="site/en/imersivo.mp4" poster="site/en/imersivo.webp" width="1280" height="720" muted loop playsinline
+            controls preload="none" aria-label="Furinar in fullscreen: lyrics fill word by word over a moonlit sea, and the library drawer opens on the right" data-i18n-rotulo="alt.imersivo"></video>
+          <button type="button" class="midia-botao" hidden aria-label="Pause the demo">
+            <svg class="icone-pausa" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" /></svg>
+            <svg class="icone-tocar" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+          </button>
+        </div>
+        <figcaption>
+          <span data-i18n="hero.legenda">Fullscreen mode, recorded from the app. The songs were made up for the demo.</span>
+          <span class="hero-ram" data-i18n="hero.ram"><strong>12–20 MB</strong> of RAM while playing</span>
+        </figcaption>
+      </figure>
     </div>
   </header>
 
-  <!-- ===== WHAT'S NEW (1.7) ===== -->
-  <section id="whats-new" class="section-news" aria-labelledby="news-heading">
-    <div class="container">
-      <div class="section-header reveal">
-        <p class="section-label" data-i18n="news.label">What's new · 1.12</p>
-        <h2 id="news-heading" class="section-title" data-i18n="news.title">The biggest update yet.<br>Still light.</h2>
-        <p class="section-body section-body--center" data-i18n="news.sub">
-          A fullscreen mode made for listening, smarter playback, and your library tidied up from the web —
-          while staying between 12 and 20 MB of RAM. Everything heavy only exists while you use it.
-        </p>
-      </div>
-
-      <div class="news-grid" role="list">
-        <article class="news-card reveal" role="listitem">
-          <span class="news-tag">F11</span>
-          <h3 class="news-title" data-i18n="news.c1t">Immersive mode</h3>
-          <p class="news-desc" data-i18n="news.c1d">Fullscreen with the cover's accent color, animated or video backgrounds, a spectrum visualizer, karaoke lyrics and an album grid.</p>
-        </article>
-        <article class="news-card reveal reveal-delay-1" role="listitem">
-          <span class="news-tag">Gapless</span>
-          <h3 class="news-title" data-i18n="news.c2t">Playback, refined</h3>
-          <p class="news-desc" data-i18n="news.c2d">No silence between tracks, optional crossfade, ReplayGain loudness, smart shuffle and a sleep timer.</p>
-        </article>
-        <article class="news-card reveal reveal-delay-2" role="listitem">
-          <span class="news-tag">★</span>
-          <h3 class="news-title" data-i18n="news.c3t">Playlists &amp; favorites</h3>
-          <p class="news-desc" data-i18n="news.c3d">Playlists in their own tabs, saved as .m3u8 that other players open; Favorites and Most played across all folders; an audio-only / video-only filter.</p>
-        </article>
-        <article class="news-card reveal" role="listitem">
-          <span class="news-tag">I</span>
-          <h3 class="news-title" data-i18n="news.c4t">Metadata &amp; lyrics from the web</h3>
-          <p class="news-desc" data-i18n="news.c4d">Identify tracks on MusicBrainz — even by their sound — fetch covers and synced lyrics, fix a whole tab at once, or edit any field by hand.</p>
-        </article>
-        <article class="news-card reveal reveal-delay-1" role="listitem">
-          <span class="news-tag">Discord</span>
-          <h3 class="news-title" data-i18n="news.c5t">Discord &amp; scrobbling</h3>
-          <p class="news-desc" data-i18n="news.c5d">"Listening to…" on your Discord profile, and every play scrobbled to ListenBrainz or Last.fm.</p>
-        </article>
-        <article class="news-card reveal reveal-delay-2" role="listitem">
-          <span class="news-tag">M</span>
-          <h3 class="news-title" data-i18n="news.c6t">Mini player</h3>
-          <p class="news-desc" data-i18n="news.c6d">The window shrinks into a small always-on-top bar with the cover and playback controls.</p>
-        </article>
-      </div>
-
-      <p class="news-more reveal">
-        <a href="https://github.com/LokKol17/furinar/blob/master/CHANGELOG.md" target="_blank" rel="noopener noreferrer"
-          class="text-link" data-i18n="news.more">Full release notes →</a>
-      </p>
-    </div>
-  </section>
-
-  <!-- ===== LIGHTWEIGHT SECTION ===== -->
-  <section class="section-light" aria-label="Lightweight philosophy">
-    <div class="container">
-      <div class="light-inner">
-        <div class="light-text reveal">
-          <p class="section-label" data-i18n="light.label">Philosophy</p>
-          <h2 class="section-title" data-i18n="light.title">No browser engine.<br>No unnecessary overhead.</h2>
-          <p class="section-body" data-i18n="light.body">
-            Most music players ship an entire browser runtime to render their interface.
-            Furinar is built natively with <strong>Rust and Slint</strong> — a compiled UI toolkit
-            that produces a lean binary. The result: instant launch, minimal footprint,
-            and a player that stays quietly in the background.
-          </p>
-          <ul class="light-pillars" role="list">
-            <li>
-              <span class="pillar-dot" aria-hidden="true"></span>
-              <span data-i18n="light.p1">Opens in milliseconds</span>
-            </li>
-            <li>
-              <span class="pillar-dot" aria-hidden="true"></span>
-              <span data-i18n="light.p2">Playing: ~12 MB on Windows, ~20 MB on Linux</span>
-            </li>
-            <li>
-              <span class="pillar-dot" aria-hidden="true"></span>
-              <span data-i18n="light.p3">A single portable executable</span>
-            </li>
-            <li>
-              <span class="pillar-dot" aria-hidden="true"></span>
-              <span data-i18n="light.p4">No runtime dependencies on Windows</span>
-            </li>
-          </ul>
+  <main>
+    <!-- ===== NOVIDADES ===== -->
+    <section id="whats-new" class="secao secao-novidades" aria-labelledby="news-heading">
+      <div class="container bloco">
+        <div class="bloco-texto">
+          <p class="versao" data-i18n="news.versao">New in 1.13</p>
+          <h2 id="news-heading" class="section-title" data-i18n="news.title">Your music server, in a tab</h2>
+          <p class="section-body" data-i18n="news.p1">Connect Navidrome, Gonic or any server with the Subsonic API and open its playlists next to your folders. Tracks play in their original format, and what you've already played stays on disk, so it works without a network too.</p>
+          <p class="section-body" data-i18n="news.p2">Your password is never saved: Furinar keeps only an access token, in the system's password vault.</p>
+          <p class="section-body" data-i18n="news.p3"><strong>.opus files</strong> now play too, without FFmpeg.</p>
+          <a href="https://github.com/LokKol17/furinar/blob/master/CHANGELOG.md" class="link" data-i18n="news.more">See everything that changed</a>
         </div>
-        <div class="light-visual reveal reveal-delay-1" aria-hidden="true">
+        <div class="bloco-imagem bloco-imagem--janela">
+          <img src="site/en/servidor.webp" width="900" height="1001" loading="lazy" alt="Server playlists window, with the name, number of tracks and duration of each playlist" data-i18n-alt="alt.servidor">
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== RECURSOS ===== -->
+    <section id="features" class="secao" aria-labelledby="f1">
+      <div class="container recursos">
+
+        <article id="showcase" class="tela-cheia">
+          <div class="tela-cheia-texto">
+            <h2 id="f1" class="section-title" data-i18n="f1.title">Press F11 and just listen</h2>
+            <p class="section-body" data-i18n="f1.p">The cover sets the accent color, your images or videos become the background, and the spectrum follows the music. The album grid and the queue are in a drawer, one key away. When you leave, the memory it used is freed.</p>
+          </div>
+          <div class="mosaico">
+            <img src="site/en/albuns.webp" width="1280" height="720" loading="lazy" alt="Fullscreen with the album grid open: covers, artists and track counts" data-i18n-alt="alt.albuns">
+            <img src="site/en/biblioteca.webp" width="1280" height="720" loading="lazy" alt="Fullscreen with the library drawer open, listing tracks with their covers" data-i18n-alt="alt.biblioteca">
+            <img src="site/en/letra.webp" width="1280" height="720" loading="lazy" alt="Fullscreen showing only the lyrics over the background" data-i18n-alt="alt.letra">
+          </div>
+        </article>
+
+        <article class="bloco bloco--invertido">
+          <div class="bloco-texto">
+            <h2 class="section-title" data-i18n="f2.title">Every folder is a tab</h2>
+            <p class="section-body" data-i18n="f2.p">Open as many folders as you like and switch between them without stopping the music. Favorites and Most played gather tracks from all of them, search filters as you type, and each tab remembers its own order.</p>
+            <p class="section-body" data-i18n="f2.p2">Playlists are .m3u8 files that other players can open.</p>
+          </div>
+          <div class="bloco-imagem bloco-imagem--janela">
+            <div class="midia">
+          <video src="site/en/janela.mp4" poster="site/en/janela.webp" width="900" height="1000" muted loop playsinline
+            controls preload="none" aria-label="The normal window: picking a track, starring it, opening the lyrics and switching to the light theme" data-i18n-rotulo="alt.janela"></video>
+          <button type="button" class="midia-botao" hidden aria-label="Pause the demo">
+            <svg class="icone-pausa" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" /></svg>
+            <svg class="icone-tocar" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+          </button>
+        </div>
+          </div>
+        </article>
+
+        <article class="bloco">
+          <div class="bloco-texto">
+            <h2 class="section-title" data-i18n="f3.title">Lyrics that keep up</h2>
+            <p class="section-body" data-i18n="f3.p">Furinar reads .lrc files and the lyrics inside your tracks, and can fetch missing ones from LRCLIB. In fullscreen the line fills as it's sung, word by word when the file has the timing.</p>
+          </div>
+          <div class="bloco-imagem bloco-imagem--janela">
+            <img src="site/en/letra-janela.webp" width="900" height="1001" loading="lazy" alt="Synced lyrics in the normal window, with the current line in gold" data-i18n-alt="alt.letra_janela">
+          </div>
+        </article>
+
+        <article class="bloco bloco--invertido">
+          <div class="bloco-texto">
+            <h2 class="section-title" data-i18n="f4.title">Small when you're busy</h2>
+            <p class="section-body" data-i18n="f4.p">Press <kbd>M</kbd> and the window becomes a bar that stays on top of everything else. Your keyboard's media keys work too, along with the Windows taskbar buttons and the media controls on Linux.</p>
+          </div>
+          <div class="bloco-imagem">
+            <img src="site/en/mini.webp" width="760" height="224" loading="lazy" alt="Mini player: cover, track name and playback buttons in a small bar" data-i18n-alt="alt.mini">
+          </div>
+        </article>
+
+        <div class="tambem">
+          <h2 class="tambem-titulo" data-i18n="also.title">It also does this</h2>
+          <dl class="tambem-lista">
+            <div><dt data-i18n="also.t1">Careful playback</dt><dd data-i18n="also.d1">Gapless, optional crossfade, ReplayGain, and a shuffle that plays everything once before repeating.</dd></div>
+            <div><dt data-i18n="also.t2">Tag fixing</dt><dd data-i18n="also.d2">Finds the right title, artist and cover on MusicBrainz, even by the sound. Your files only change if you ask.</dd></div>
+            <div><dt data-i18n="also.t3">Discord and scrobbling</dt><dd data-i18n="also.d3">Shows what you're listening to and logs it on ListenBrainz or Last.fm.</dd></div>
+            <div><dt data-i18n="also.t4">Sleep timer</dt><dd data-i18n="also.d4">Fades the volume out and pauses. Next time, Furinar opens where you stopped.</dd></div>
+            <div><dt data-i18n="also.t5">Many formats</dt><dd data-i18n="also.d5">MP3, FLAC, WAV, OGG, Opus, M4A and MP4. With FFmpeg, also MKV, WebM and AVI.</dd></div>
+            <div><dt data-i18n="also.t6">Self-updating</dt><dd data-i18n="also.d6">Tells you when there's a new version and checks the download before installing it.</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== LEVEZA ===== -->
+    <section class="secao" aria-labelledby="light-heading">
+      <div class="container bloco">
+        <div class="bloco-texto">
+          <h2 id="light-heading" class="section-title" data-i18n="light.title">No browser engine.<br>No unnecessary overhead.</h2>
+          <p class="section-body" data-i18n="light.body">Many music players ship an entire browser to draw their interface. Furinar is a single native binary, made with <strong>Rust and Slint</strong>. Playing music, it uses about 12 MB of RAM on Windows and 20 MB on Linux.</p>
+        </div>
+        <div class="light-visual">
           <div class="weight-card">
             <div class="weight-label">Furinar</div>
-            <div class="weight-bar-wrap">
-              <div class="weight-bar weight-bar--furinar">
-                <span class="weight-bar-value">~20 MB</span>
-              </div>
-            </div>
+            <div class="weight-bar-wrap"><div class="weight-bar weight-bar--furinar"><span class="weight-bar-value">~20 MB</span></div></div>
           </div>
           <div class="weight-card">
             <div class="weight-label" data-i18n="light.card_browser">Browser tab</div>
-            <div class="weight-bar-wrap">
-              <div class="weight-bar weight-bar--browser">
-                <span class="weight-bar-value">~200 MB+</span>
-              </div>
-            </div>
+            <div class="weight-bar-wrap"><div class="weight-bar weight-bar--browser"><span class="weight-bar-value">~200 MB+</span></div></div>
           </div>
-          <p class="weight-note" data-i18n="light.card_note">Approximate RAM usage — your music stays yours.</p>
+          <p class="weight-note" data-i18n="light.card_note">Approximate RAM usage</p>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- ===== FEATURES SECTION ===== -->
-  <section id="features" class="section-features" aria-labelledby="features-heading">
-    <div class="container">
-      <div class="section-header reveal">
-        <p class="section-label" data-i18n="features.label">Features</p>
-        <h2 id="features-heading" class="section-title" data-i18n="features.title">Everything a real player needs.</h2>
-        <p class="section-body section-body--center" data-i18n="features.sub">
-          No cloud sync, no subscriptions, no tracking. Just your local library, played right.
-        </p>
-      </div>
-
-      <div class="features-editorial">
-
-        <!-- Feature block: Playback -->
-        <div class="feature-row reveal">
-          <div class="feature-row-text">
-            <span class="feature-number" aria-hidden="true">01</span>
-            <h3 class="feature-title" data-i18n="feat1.title">Playback That Gets the Details Right</h3>
-            <p class="feature-desc" data-i18n="feat1.desc">
-              Always gapless, with optional crossfade that leaves consecutive tracks of the same album alone,
-              and ReplayGain so every track plays at the same loudness. Smart shuffle plays every track once
-              before repeating, a sleep timer fades you out, and Furinar reopens paused right where you left off.
-            </p>
-            <ul class="feature-tags" role="list" aria-label="Supported formats">
-              <li>MP3</li>
-              <li>FLAC</li>
-              <li>WAV</li>
-              <li>OGG</li>
-              <li>Opus</li>
-              <li>M4A</li>
-              <li>MP4</li>
-              <li>WebM</li>
-            </ul>
-          </div>
-          <div class="feature-row-visual">
-            <div class="control-demo" id="control-demo" aria-hidden="true">
-              <div class="demo-track-info" id="demo-track-info">
-                <span class="demo-track-name" id="demo-track-name">my!lane — This Feeling</span>
-              </div>
-              <div class="demo-bar">
-                <div class="demo-progress" id="demo-progress"></div>
-                <div class="demo-thumb" id="demo-thumb"></div>
-              </div>
-              <div class="demo-time">
-                <span id="demo-time-cur">00:00</span>
-                <span id="demo-time-dur">03:21</span>
-              </div>
-              <div class="demo-controls">
-                <button class="demo-btn" tabindex="-1" aria-label="Previous track">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" />
-                  </svg>
-                </button>
-                <button class="demo-btn demo-btn--play" id="demo-play-btn" tabindex="-1" aria-label="Play/Pause">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-                  </svg>
-                </button>
-                <button class="demo-btn" tabindex="-1" aria-label="Next track">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
-                  </svg>
-                </button>
-              </div>
-              <div class="demo-badges">
-                <span class="demo-badge demo-badge--active">Gapless</span>
-                <span class="demo-badge">Crossfade</span>
-                <span class="demo-badge">ReplayGain</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="feature-divider" aria-hidden="true"></div>
-
-        <!-- Feature block: Libraries -->
-        <div class="feature-row feature-row--reverse reveal">
-          <div class="feature-row-text">
-            <span class="feature-number" aria-hidden="true">02</span>
-            <h3 class="feature-title" data-i18n="feat2.title">Your Library, Organized</h3>
-            <p class="feature-desc" data-i18n="feat2.desc">Open as many folders as you want — each becomes its own tab, and switching never interrupts what's playing. Playlists get their own tabs too, Favorites and Most played gather tracks from every folder, and each tab remembers how you like it sorted.</p>
-            <ul class="feature-list" role="list">
-              <li data-i18n="feat2.l1">Folder tabs, plus Favorites and Most played</li>
-              <li data-i18n="feat2.l2">Sort by title, artist, album, duration, date added or plays</li>
-              <li data-i18n="feat2.l3">Tags: title, artist, album, track number, duration</li>
-              <li data-i18n="feat2.l4">Optional subfolder scanning</li>
-              <li data-i18n="feat2.l5">Playlists as .m3u8 files, with .m3u import</li>
-              <li data-i18n="feat2.l6">Audio only / video only filter per tab</li>
-            </ul>
-          </div>
-          <div class="feature-row-visual">
-            <div class="tabs-demo" id="tabs-demo" aria-hidden="true">
-              <div class="tabs-bar" id="tabs-bar">
-                <div class="tab tab--active" data-tab="0">
-                  <span class="tab-dot"></span>
-                  Music
-                </div>
-                <div class="tab" data-tab="1">Podcasts</div>
-                <div class="tab" data-tab="2">Favorites</div>
-                <div class="tab-add">+</div>
-              </div>
-              <div class="tab-list" id="tab-list">
-                <div class="tab-item tab-item--playing">
-                  <span class="tab-indicator"></span>
-                  my!lane — This Feeling
-                </div>
-                <div class="tab-item">TWISTED feat. Oliver Tree — WORTH NOTHING</div>
-                <div class="tab-item">FORGOTTENAGE — Valhalla</div>
-                <div class="tab-item">Eve — 夜の楽ジークレット</div>
-                <div class="tab-item">ギガプ feat. れをる — ヒビカセ</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="feature-divider" aria-hidden="true"></div>
-
-      <!-- Feature block: Search & Tags -->
-      <div class="feature-row reveal">
-        <div class="feature-row-text">
-          <span class="feature-number" aria-hidden="true">03</span>
-          <h3 class="feature-title" data-i18n="feat3.title">Instant Search &amp; Navigation</h3>
-          <p class="feature-desc" data-i18n="feat3.desc">
-            Search by track title or artist across your active library. Type directly into the search
-            field and results filter in real time with zero delay.
-          </p>
-          <ul class="feature-list" role="list">
-            <li data-i18n="feat3.l1">Live filtering as you type</li>
-            <li data-i18n="feat3.l2">Matches on title, artist, or filename</li>
-            <li data-i18n="feat3.l3">Preserves your active playlist state</li>
-          </ul>
-        </div>
-        <div class="feature-row-visual">
-          <div class="search-demo" id="search-demo" aria-hidden="true">
-            <div class="search-input-wrap">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.35-4.35" />
-              </svg>
-              <span class="search-input-text" id="search-typed"></span>
-              <span class="search-cursor"></span>
-            </div>
-            <div class="search-results" id="search-results">
-              <div class="search-result-item">PinocchioP — Isn't it "A"</div>
-              <div class="search-result-item search-result-item--active">ビノキオP — 腐れ外道とチョコレゐト</div>
-              <div class="search-result-item">ビノキオP — 腐れ外道とチョコレゐト</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="feature-divider" aria-hidden="true"></div>
-
-      <!-- Feature block: Synced Lyrics -->
-      <div class="feature-row feature-row--reverse reveal">
-        <div class="feature-row-text">
-          <span class="feature-number" aria-hidden="true">04</span>
-          <h3 class="feature-title" data-i18n="feat4.title">Synced Lyrics — Even Karaoke</h3>
-          <p class="feature-desc" data-i18n="feat4.desc">
-            Furinar loads .lrc files next to your tracks, or lyrics embedded in the tags. Missing ones can be
-            fetched from LRCLIB. In fullscreen, the current line fills as it's sung — word by word with
-            enhanced LRC.
-          </p>
-          <ul class="feature-list" role="list">
-            <li data-i18n="feat4.l1">.lrc files and embedded lyrics (SYLT / USLT)</li>
-            <li data-i18n="feat4.l2">Optional download from LRCLIB</li>
-            <li data-i18n="feat4.l3">Karaoke-style fill in fullscreen</li>
-          </ul>
-        </div>
-        <div class="feature-row-visual">
-          <div class="lyrics-demo" id="lyrics-demo" aria-hidden="true">
-            <div class="lyrics-header">
-              <span class="lyrics-track-title">PinocchioP — Isn't it "A"</span>
-            </div>
-            <div class="lyrics-viewport">
-              <div class="lyrics-track" id="lyrics-track">
-                <div class="lyrics-line">あなたにとってのloveが</div>
-                <div class="lyrics-line">私にとっての悪だった</div>
-                <div class="lyrics-line">A, A, A, A, A, Aじゃないか</div>
-                <div class="lyrics-line">これ最高 good マジ天才</div>
-                <div class="lyrics-line">いや最低 bad はいジェイサイド</div>
-                <div class="lyrics-line">愛されたいから 歌ってるんだ</div>
-                <div class="lyrics-line">愛されたいから 生きてるんだ</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="feature-divider" aria-hidden="true"></div>
-
-      <!-- Feature block: System integration -->
-      <div class="feature-row reveal">
-        <div class="feature-row-text">
-          <span class="feature-number" aria-hidden="true">05</span>
-          <h3 class="feature-title" data-i18n="feat5.title">Native System Integration</h3>
-          <p class="feature-desc" data-i18n="feat5.desc">
-            Furinar feels like part of the OS. On Windows, playback controls appear in the taskbar
-            thumbnail and the system media overlay; on Linux, MPRIS connects it to your desktop's media
-            controls. It can also show what you're listening to on Discord and scrobble to ListenBrainz
-            or Last.fm.
-          </p>
-          <ul class="feature-list" role="list">
-            <li data-i18n="feat5.l1">Windows taskbar thumbnail controls</li>
-            <li data-i18n="feat5.l2">SMTC — system media keys &amp; action center</li>
-            <li data-i18n="feat5.l3">MPRIS on Linux</li>
-            <li data-i18n="feat5.l4">Discord status, ListenBrainz &amp; Last.fm</li>
-            <li><span data-i18n="feat5.kbd_prefix">Keyboard:</span> <kbd>Space</kbd> <kbd>&larr;</kbd> <kbd>&rarr;</kbd>
-              <kbd>F</kbd> <kbd>I</kbd> <kbd>M</kbd> <kbd>F11</kbd></li>
-          </ul>
-        </div>
-        <div class="feature-row-visual">
-          <div class="kbd-demo" aria-hidden="true">
-            <div class="kbd-row">
-              <div class="kbd-key kbd-key--wide">Space</div>
-              <span class="kbd-action" data-i18n="kbd.play_pause">Play / Pause</span>
-            </div>
-            <div class="kbd-row">
-              <div class="kbd-key">&larr;</div>
-              <div class="kbd-key">&rarr;</div>
-              <span class="kbd-action" data-i18n="kbd.seek">Seek ± 5s</span>
-            </div>
-            <div class="kbd-row">
-              <div class="kbd-key">&uarr;</div>
-              <div class="kbd-key">&darr;</div>
-              <span class="kbd-action" data-i18n="kbd.nav">Navigate list</span>
-            </div>
-            <div class="kbd-row">
-              <div class="kbd-key">F</div>
-              <span class="kbd-action" data-i18n="kbd.fav">Favorite</span>
-            </div>
-            <div class="kbd-row">
-              <div class="kbd-key">M</div>
-              <span class="kbd-action" data-i18n="kbd.mini">Mini player</span>
-            </div>
-            <div class="kbd-row">
-              <div class="kbd-key kbd-key--wide">F11</div>
-              <span class="kbd-action" data-i18n="kbd.imv">Immersive mode</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="feature-divider" aria-hidden="true"></div>
-
-      <!-- Feature block: Immersive mode -->
-      <div class="feature-row feature-row--reverse reveal">
-        <div class="feature-row-text">
-          <span class="feature-number" aria-hidden="true">06</span>
-          <h3 class="feature-title" data-i18n="feat6.title">Immersive Fullscreen Mode</h3>
-          <p class="feature-desc" data-i18n="feat6.desc">
-            Press F11 and the music takes the whole screen: the cover, an accent color taken from it,
-            your own backgrounds — images, animated GIF/WebP or video — and a spectrum visualizer. A library
-            drawer brings the album grid and the up-next queue. Everything it uses is freed when you leave.
-          </p>
-          <ul class="feature-list" role="list">
-            <li data-i18n="feat6.l1">Backgrounds that rotate on every track</li>
-            <li data-i18n="feat6.l2">Spectrum visualizer and karaoke lyrics</li>
-            <li data-i18n="feat6.l3">Library drawer, album grid and up-next queue</li>
-            <li data-i18n="feat6.l4">Lyrics-only view, clock and sleep timer</li>
-          </ul>
-        </div>
-        <div class="feature-row-visual">
-          <div class="imv-demo" aria-hidden="true">
-            <div class="imv-lyrics">
-              <div class="imv-line" data-i18n="imv.l1">The room goes dark, the music stays</div>
-              <div class="imv-line imv-line--now"><span class="imv-fill" data-i18n="imv.l2">Every word lights up as it's sung</span></div>
-              <div class="imv-line" data-i18n="imv.l3">line by line, until the end</div>
-            </div>
-            <div class="imv-footer">
-              <div class="imv-cover"></div>
-              <div class="imv-meta">
-                <span class="imv-title" data-i18n="imv.title">Your favorite song</span>
-                <span class="imv-artist" data-i18n="imv.artist">Demo · Furinar 1.7</span>
-              </div>
-            </div>
-            <div class="imv-bars">
-              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-              <span></span><span></span><span></span><span></span><span></span><span></span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="feature-divider" aria-hidden="true"></div>
-
-      <!-- Feature block: Web metadata -->
-      <div class="feature-row reveal">
-        <div class="feature-row-text">
-          <span class="feature-number" aria-hidden="true">07</span>
-          <h3 class="feature-title" data-i18n="feat7.title">Fix Your Tags — From the Web or by Hand</h3>
-          <p class="feature-desc" data-i18n="feat7.desc">Messy tags or files called "track01.mp3"? Press I: Furinar looks the track up on MusicBrainz — or by its sound, with AcoustID — and shows candidates with a confidence score and what would change. Or just type the right title, artist, album, genre and year yourself. Index a whole tab at once; fixes stay in Furinar until you choose to write them to your files.</p>
-          <ul class="feature-list" role="list">
-            <li data-i18n="feat7.l1">MusicBrainz search and AcoustID fingerprinting</li>
-            <li data-i18n="feat7.l2">Covers from the Cover Art Archive</li>
-            <li data-i18n="feat7.l3">Whole-tab indexing with review</li>
-            <li data-i18n="feat7.l4">Edit any field by hand; nothing touches your files unless you ask</li>
-          </ul>
-        </div>
-        <div class="feature-row-visual">
-          <div class="web-demo" aria-hidden="true">
-            <div class="web-demo-head">
-              <span class="web-demo-file">track01.mp3</span>
-              <span class="web-demo-btn" data-i18n="web.search">Search the web</span>
-            </div>
-            <div class="web-row web-row--sel">
-              <div class="web-row-text">
-                <span class="web-row-title">Bohemian Rhapsody</span>
-                <span class="web-row-sub">Queen · A Night at the Opera (1975) · 05:55</span>
-              </div>
-              <span class="web-pill web-pill--high">100%</span>
-            </div>
-            <div class="web-row">
-              <div class="web-row-text">
-                <span class="web-row-title">Bohemian Rhapsody (Live)</span>
-                <span class="web-row-sub">Queen · Live Killers (1979) · 05:58</span>
-              </div>
-              <span class="web-pill web-pill--mid">83%</span>
-            </div>
-            <div class="web-row">
-              <div class="web-row-text">
-                <span class="web-row-title">Bohemian Rhapsody</span>
-                <span class="web-row-sub" data-i18n="web.by_sound">Cover Band · matched by sound</span>
-              </div>
-              <span class="web-pill web-pill--low">61%</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-    </div><!-- /features-editorial -->
-    </div>
-  </section>
-
-  <!-- ===== SHOWCASE / SCREENSHOTS SECTION ===== -->
-  <section id="showcase" class="section-showcase" aria-labelledby="showcase-heading">
-    <div class="container">
-      <div class="section-header reveal">
-        <p class="section-label" data-i18n="showcase.label">Gallery</p>
-        <h2 id="showcase-heading" class="section-title" data-i18n="showcase.title">See it in action.</h2>
-      </div>
-
-      <div class="showcase-grid">
-        <div class="showcase-item showcase-item--large reveal">
-          <figure>
-            <img src="screenshot-player-dark.png"
-              alt="Furinar dark theme — showing playlist, tabs, playback controls and progress bar" loading="lazy"
-              class="showcase-img">
-            <figcaption data-i18n="showcase.cap1">Dark Theme — Playlist &amp; Controls</figcaption>
-          </figure>
-        </div>
-        <div class="showcase-col">
-          <div class="showcase-item reveal reveal-delay-1">
-            <figure>
-              <img src="screenshot-player.png" alt="Furinar light theme — showing playlist and playback controls"
-                loading="lazy" class="showcase-img">
-              <figcaption data-i18n="showcase.cap2">Light Theme</figcaption>
-            </figure>
-          </div>
-          <div class="showcase-item reveal reveal-delay-2">
-            <figure>
-              <img src="screenshot-lyrics.png" alt="Furinar synchronized lyrics view — active line highlighted in gold"
-                loading="lazy" class="showcase-img">
-              <figcaption data-i18n="showcase.cap3">Synchronized Lyrics (.lrc)</figcaption>
-            </figure>
-          </div>
-        </div>
-      </div>
-
-      <div class="showcase-item showcase-wide reveal">
-        <figure>
-          <img src="demo-immersive.webp"
-            alt="Furinar immersive mode — custom background, cover, karaoke lyrics and visualizer" loading="lazy"
-            class="showcase-img">
-          <figcaption data-i18n="showcase.cap4">Immersive Mode (F11)</figcaption>
-        </figure>
-      </div>
-
-      <div class="showcase-trio">
-        <div class="showcase-item reveal">
-          <figure>
-            <img src="furinar_immersive_library.png"
-              alt="Furinar library drawer in fullscreen — tabs, search and track list with cover thumbnails"
-              loading="lazy" class="showcase-img">
-            <figcaption data-i18n="showcase.cap5">Library Drawer (L)</figcaption>
-          </figure>
-        </div>
-        <div class="showcase-item reveal reveal-delay-1">
-          <figure>
-            <img src="furinar_immersive_lyrics-focus.png"
-              alt="Furinar lyrics-only view — karaoke line over the background" loading="lazy" class="showcase-img">
-            <figcaption data-i18n="showcase.cap6">Lyrics Only (H)</figcaption>
-          </figure>
-        </div>
-        <div class="showcase-item reveal reveal-delay-2">
-          <figure>
-            <img src="immersive-albums.png"
-              alt="Furinar album grid in fullscreen — covers, artists and track counts" loading="lazy"
-              class="showcase-img">
-            <figcaption data-i18n="showcase.cap7">Album Grid (L)</figcaption>
-          </figure>
-        </div>
-      </div>
-
-      <div class="showcase-item showcase-mini reveal">
-        <figure>
-          <img src="furinar_miniplayer.png" alt="Furinar mini player — cover, title and playback controls"
-            loading="lazy" class="showcase-img">
-          <figcaption data-i18n="showcase.cap8">Mini Player (M)</figcaption>
-        </figure>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== DESKTOP / NATIVE FEEL ===== -->
-  <section class="section-native" aria-label="Desktop-native application">
-    <div class="container">
-      <div class="native-inner">
-        <div class="native-text reveal">
-          <p class="section-label" data-i18n="native.label">Native</p>
-          <h2 class="section-title" data-i18n="native.title">A desktop app.<br>Actually a desktop app.</h2>
-          <p class="section-body" data-i18n="native.body">
-            Furinar is a compiled binary — not an Electron wrapper, not a web view.
-            It integrates cleanly with the OS: frameless window, custom title bar,
-            Aero Snap, rounded corners on Windows 11, and native media controls on both platforms.
-            Configuration is a plain JSON file you can edit by hand.
-          </p>
-        </div>
-        <div class="native-details reveal reveal-delay-1">
-          <div class="native-detail">
-            <div class="detail-line" aria-hidden="true"></div>
-            <div class="detail-label" data-i18n="native.d1">Built with</div>
-            <div class="detail-value">Rust + Slint</div>
-          </div>
-          <div class="native-detail">
-            <div class="detail-line" aria-hidden="true"></div>
-            <div class="detail-label" data-i18n="native.d2">Config</div>
-            <div class="detail-value" data-i18n="native.v2">JSON file, editable by hand</div>
-          </div>
-          <div class="native-detail">
-            <div class="detail-line" aria-hidden="true"></div>
-            <div class="detail-label" data-i18n="native.d3">Theme</div>
-            <div class="detail-value" data-i18n="native.v3">Light &amp; Dark — switch instantly</div>
-          </div>
-          <div class="native-detail">
-            <div class="detail-line" aria-hidden="true"></div>
-            <div class="detail-label" data-i18n="native.d4">Updates</div>
-            <div class="detail-value" data-i18n="native.v4">Built-in auto-update mechanism</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+    </section>
 
   <!-- ===== DOWNLOAD CTA ===== -->
   <section id="download" class="section-download" aria-labelledby="download-heading">
     <div class="container">
-      <div class="download-inner reveal">
-        <p class="section-label" data-i18n="download.label">Download</p>
+      <div class="download-inner">
         <h2 id="download-heading" class="download-title" data-i18n="download.title">Ready to listen?</h2>
-        <p class="download-sub" data-i18n="download.sub">Free, open source, and ready to run. No installation wizard, no
-          account.</p>
+        <p class="download-sub" data-i18n="download.sub">Free and open source. No account, no admin rights.</p>
 
         <div class="download-cards" role="list">
           <!-- Windows -->
@@ -758,7 +251,7 @@
             <div class="dl-card-info">
               <h3 class="dl-card-title">Windows</h3>
               <code class="dl-card-file">furinar-windows-x86_64-setup.exe</code>
-              <p class="dl-card-note" data-i18n="download.win_note">x86-64 · Installer, no admin needed</p>
+              <p class="dl-card-note" data-i18n="download.win_note">Installer, 64-bit</p>
               <a href="https://github.com/LokKol17/furinar/releases/latest/download/furinar-windows-x86_64.exe"
                 class="text-link dl-card-alt" data-i18n="download.win_portable">Or the portable .exe</a>
             </div>
@@ -785,7 +278,7 @@
             <div class="dl-card-info">
               <h3 class="dl-card-title">Linux</h3>
               <code class="dl-card-file">furinar-linux-x86_64.tar.gz</code>
-              <p class="dl-card-note" data-i18n="download.linux_note">x86-64 · Tarball with install script</p>
+              <p class="dl-card-note" data-i18n="download.linux_note">Tarball with install script, 64-bit</p>
             </div>
             <a href="https://github.com/LokKol17/furinar/releases/latest/download/furinar-linux-x86_64.tar.gz"
               class="btn btn-secondary dl-btn" id="dl-linux-btn">
@@ -806,30 +299,30 @@
           <div class="install-methods">
             <div class="install-method">
               <div class="install-method-header">
-                <span class="install-label" data-i18n="install.universal">Universal installer</span>
-                <button type="button" class="copy-btn"
-                  data-copy="curl -fsSL https://raw.githubusercontent.com/LokKol17/furinar/master/pkg/install.sh | bash"
-                  aria-label="Copy command">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" class="copy-icon" aria-hidden="true">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                  </svg>
+                <span class="install-label" data-i18n="install.universal">Any distribution</span>
+                <button type="button" class="copy-btn" data-copy="curl -fsSL https://raw.githubusercontent.com/LokKol17/furinar/master/pkg/install.sh | bash">
                   <span class="copy-text" data-i18n="copy.btn">Copy</span>
                 </button>
               </div>
               <pre><code>curl -fsSL https://raw.githubusercontent.com/LokKol17/furinar/master/pkg/install.sh | bash</code></pre>
             </div>
+            <p class="install-note" data-i18n="install.note">
+              Native packages are built from the source code. You need Rust and the
+              <a href="https://github.com/LokKol17/furinar#-install">build dependencies</a>; start by cloning the repository:
+            </p>
             <div class="install-method">
               <div class="install-method-header">
-                <span class="install-label">Debian / Ubuntu</span>
-                <button type="button" class="copy-btn" data-copy="make deb &amp;&amp; sudo dpkg -i dist/furinar_*.deb"
-                  aria-label="Copy command">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" class="copy-icon" aria-hidden="true">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                  </svg>
+                <span class="install-label" data-i18n="install.clone">Get the source code</span>
+                <button type="button" class="copy-btn" data-copy="git clone https://github.com/LokKol17/furinar.git &amp;&amp; cd furinar">
+                  <span class="copy-text" data-i18n="copy.btn">Copy</span>
+                </button>
+              </div>
+              <pre><code>git clone https://github.com/LokKol17/furinar.git &amp;&amp; cd furinar</code></pre>
+            </div>
+            <div class="install-method">
+              <div class="install-method-header">
+                <span class="install-label" data-i18n="install.deb">Debian and Ubuntu</span>
+                <button type="button" class="copy-btn" data-copy="make deb &amp;&amp; sudo dpkg -i dist/furinar_*.deb">
                   <span class="copy-text" data-i18n="copy.btn">Copy</span>
                 </button>
               </div>
@@ -838,13 +331,7 @@
             <div class="install-method">
               <div class="install-method-header">
                 <span class="install-label">Fedora</span>
-                <button type="button" class="copy-btn"
-                  data-copy="make rpm &amp;&amp; sudo rpm -i dist/rpm/RPMS/x86_64/*.rpm" aria-label="Copy command">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" class="copy-icon" aria-hidden="true">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                  </svg>
+                <button type="button" class="copy-btn" data-copy="make rpm &amp;&amp; sudo rpm -i dist/rpm/RPMS/x86_64/*.rpm">
                   <span class="copy-text" data-i18n="copy.btn">Copy</span>
                 </button>
               </div>
@@ -852,14 +339,8 @@
             </div>
             <div class="install-method">
               <div class="install-method-header">
-                <span class="install-label">Arch / Manjaro</span>
-                <button type="button" class="copy-btn" data-copy="cd pkg/arch &amp;&amp; makepkg -si"
-                  aria-label="Copy command">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" class="copy-icon" aria-hidden="true">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                  </svg>
+                <span class="install-label" data-i18n="install.arch">Arch and Manjaro</span>
+                <button type="button" class="copy-btn" data-copy="cd pkg/arch &amp;&amp; makepkg -si">
                   <span class="copy-text" data-i18n="copy.btn">Copy</span>
                 </button>
               </div>
@@ -881,6 +362,7 @@
       </div>
     </div>
   </section>
+  </main>
 
   <!-- ===== FOOTER ===== -->
   <footer class="footer" role="contentinfo">
@@ -889,7 +371,7 @@
         <div class="footer-brand">
           <div class="footer-brand-header">
             <a href="#" class="footer-logo-link" aria-label="Furinar home">
-              <img src="furinar_icon.png" alt="" class="footer-logo-icon" width="24" height="24" aria-hidden="true">
+              <img src="site/chapeu.webp" alt="" class="footer-logo-icon" width="24" height="24" aria-hidden="true">
               <span class="footer-logo-text">FURINAR</span>
             </a>
             <span class="footer-pill">Rust + Slint</span>
@@ -907,15 +389,15 @@
             <a href="https://github.com/LokKol17/furinar/blob/master/LICENSE" target="_blank" rel="noopener noreferrer"
               data-i18n="links.license">License</a>
           </nav>
-          <a href="#" class="back-to-top" id="back-to-top" aria-label="Back to top">
-            <span data-i18n="footer.back_to_top">Back to top ↑</span>
+          <a href="#" class="back-to-top">
+            <span data-i18n="footer.back_to_top">Back to top</span>
           </a>
         </div>
       </div>
       <div class="footer-bottom">
         <p data-i18n="footer.copy">BSD-3-Clause · Open source · Fan project inspired by Furina from <em>Genshin
             Impact</em> (HoYoverse) · No official affiliation</p>
-        <p class="footer-built">Maintained by <a href="https://github.com/LokKol17" target="_blank"
+        <p class="footer-built"><span data-i18n="footer.feito">Maintained by</span> <a href="https://github.com/LokKol17" target="_blank"
             rel="noopener noreferrer">LokKol17</a></p>
       </div>
     </div>
