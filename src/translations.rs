@@ -343,6 +343,10 @@ pub fn pt_br() -> Translations {
         "play_no_output",
         "Não deu para tocar: nenhuma saída de áudio disponível. Confira o fone ou a caixa de som.",
     );
+    t.insert(
+        "play_output_lost",
+        "O fone ou a caixa de som foi desconectado. A música ficou em pausa: o Play continua de onde parou.",
+    );
     t.insert("toast_sleep_off", "Temporizador de sono desligado");
     t.insert("tip_favorite", "Favoritar");
     t.insert("sort_default", "Padrão");
@@ -770,6 +774,10 @@ pub fn en() -> Translations {
     t.insert(
         "play_no_output",
         "Couldn't play: no audio output available. Check your headphones or speakers.",
+    );
+    t.insert(
+        "play_output_lost",
+        "Headphones or speakers disconnected. Paused: press Play to pick up where you left off.",
     );
     t.insert("toast_sleep_off", "Sleep timer off");
     t.insert("tip_favorite", "Favorite");

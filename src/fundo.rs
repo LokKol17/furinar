@@ -80,6 +80,15 @@ fn e_nome_de_fundo(stem: &str) -> bool {
     })
 }
 
+/// Arquivo que a pasta usa de fundo (`background.mp4`...), pelo nome.
+pub fn e_fundo_da_pasta(caminho: &Path) -> bool {
+    tipo(caminho).is_some()
+        && caminho
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .is_some_and(e_nome_de_fundo)
+}
+
 /// Fundos possíveis para a faixa: os `background*`/`furinar-bg*` da pasta da
 /// faixa; senão os da pasta raiz da aba; senão os globais das configurações.
 /// Mais de um = rodízio, um diferente a cada faixa (`escolher`).
@@ -91,13 +100,7 @@ pub fn resolver(pasta_faixa: &Path, pasta_raiz: &Path, globais: &[PathBuf]) -> V
         let mut achados: Vec<PathBuf> = entradas
             .flatten()
             .map(|e| e.path())
-            .filter(|p| {
-                p.is_file()
-                    && tipo(p).is_some()
-                    && p.file_stem()
-                        .and_then(|s| s.to_str())
-                        .is_some_and(e_nome_de_fundo)
-            })
+            .filter(|p| p.is_file() && e_fundo_da_pasta(p))
             .collect();
         // Determinístico: o rodízio anda sempre na mesma ordem
         achados.sort();

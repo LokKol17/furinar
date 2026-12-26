@@ -414,11 +414,11 @@ fn avisar_falha(estado: &EstadoAudio, ui: &MainWindow, caminho: &Path, motivo: &
 /// Mixer da saída de áudio, abrindo o dispositivo se preciso.
 pub(crate) fn mixer(estado: &mut EstadoAudio) -> Option<&rodio::mixer::Mixer> {
     #[cfg(test)]
-    if estado.saida_falsa.is_some() {
-        return estado.saida_falsa.as_ref();
+    if estado.saida.is_none() {
+        estado.saida = estado.saida_falsa.clone().map(saida::Saida::falsa);
     }
     if estado.saida.is_none() {
-        estado.saida = DeviceSinkBuilder::open_default_sink().ok();
+        estado.saida = saida::Saida::abrir();
         // Abrir o dispositivo carrega o código das bibliotecas de áudio
         // (ALSA/PipeWire); passada a inicialização, boa parte não é mais
         // tocada e pode voltar ao sistema (~6 MB)
@@ -439,6 +439,7 @@ pub(crate) fn executar_seek(
         return;
     };
 
+    estado.saida_caiu = false;
     if let Some(antigo) = estado.audio_player.take() {
         antigo.stop();
     }
@@ -450,6 +451,10 @@ pub(crate) fn executar_seek(
         devolver_a_fila(estado, e.indice);
     }
     estado.transicao_feita = false;
+    // Numa saída morta o `try_seek` esperaria para sempre pela thread do áudio
+    if estado.saida.as_ref().is_some_and(saida::Saida::velha) {
+        estado.saida = None;
+    }
 
     let chave = chave_caminho(&caminho_completo);
     baixador::largar_espera(estado, &chave);
@@ -779,6 +784,7 @@ pub(crate) fn tocar_anterior(estado: &mut EstadoAudio, ui: &MainWindow) {
 }
 
 pub(crate) fn alternar_play_pause(estado: &mut EstadoAudio, ui: &MainWindow) {
+    renovar_saida(estado);
     if baixador::esperando(estado) == Some(false) {
         pausar(estado, ui);
         return;
@@ -813,6 +819,7 @@ pub(crate) fn pausar(estado: &mut EstadoAudio, ui: &MainWindow) {
 /// Play: continua o player pausado, ou carrega a faixa que ficou selecionada
 /// (Stop, ou o app recém-aberto) a partir de onde ela estava.
 pub(crate) fn retomar(estado: &mut EstadoAudio, ui: &MainWindow) {
+    renovar_saida(estado);
     if baixador::esperando(estado).is_some() {
         baixador::pausar_espera(estado, false);
         publicar_play_pause(estado, ui, true);
@@ -833,15 +840,58 @@ pub(crate) fn retomar(estado: &mut EstadoAudio, ui: &MainWindow) {
     }
 }
 
-pub(crate) fn stop_music(estado: &mut EstadoAudio, ui: &MainWindow) {
-    baixador::cancelar(estado);
+/// Fecha a saída e o que tocava nela. A faixa e a posição ficam: o Play
+/// reabre dali, na saída padrão do momento.
+fn soltar_saida(estado: &mut EstadoAudio) {
     estado.audio_player = None;
     estado.saindo = None;
     if let Some(e) = estado.engatilhada.take() {
         devolver_a_fila(estado, e.indice);
     }
-    // Parado não segura o dispositivo: sem stream aberto, sem thread de áudio
     estado.saida = None;
+}
+
+/// Antes de despausar: o fone pode ter saído, ou entrado, durante a pausa.
+fn renovar_saida(estado: &mut EstadoAudio) {
+    let pausado = estado.audio_player.as_ref().is_some_and(|p| p.is_paused());
+    if pausado && estado.saida.as_ref().is_some_and(saida::Saida::velha) {
+        soltar_saida(estado);
+    }
+}
+
+/// O aparelho sumiu (fone desconectado): solta a saída e, se tocava, deixa em
+/// pausa no mesmo ponto. Não segue sozinha em outro: quem tirou o fone não
+/// quer a música na caixa de som.
+pub(crate) fn verificar_saida(estado: &mut EstadoAudio, ui: &MainWindow) {
+    let posicao = estado
+        .audio_player
+        .as_ref()
+        .filter(|p| !p.is_paused())
+        .map(|p| p.get_pos());
+    let Some(saida) = estado.saida.as_mut() else {
+        return;
+    };
+    saida.conferir(posicao);
+    if !saida.perdida() {
+        return;
+    }
+    let baixando = baixador::esperando(estado);
+    soltar_saida(estado);
+    estado.saida_caiu = baixando.is_none() && estado.arquivo_atual.is_some();
+    if baixando.is_some() {
+        baixador::pausar_espera(estado, true);
+    }
+    if posicao.is_some() || baixando == Some(false) {
+        publicar_play_pause(estado, ui, false);
+        avisar(ui, &servidor::tradutor(estado)("play_output_lost"));
+    }
+}
+
+pub(crate) fn stop_music(estado: &mut EstadoAudio, ui: &MainWindow) {
+    baixador::cancelar(estado);
+    // Parado não segura o dispositivo: sem stream aberto, sem thread de áudio
+    soltar_saida(estado);
+    estado.saida_caiu = false;
     estado.tempo_decorrido = 0.0;
     estado.ultimo_segundo = 0;
     ui.set_progresso(0.0);

@@ -150,6 +150,10 @@ pub(crate) fn sincronizar_controles(
             Some(true) => MediaPlayback::Paused {
                 progress: Some(progresso),
             },
+            // O fone saiu: a tecla de Play tem que poder continuar
+            None if estado.saida_caiu => MediaPlayback::Paused {
+                progress: Some(progresso),
+            },
             None => MediaPlayback::Stopped,
         },
     };

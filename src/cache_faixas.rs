@@ -203,6 +203,7 @@ mod tests {
             ganho: None,
             tamanho: 3,
             sufixo: sufixo.into(),
+            capa: None,
         }
     }
 

@@ -285,7 +285,8 @@ fn coletar_recursivo(
     if let Ok(entradas) = fs::read_dir(diretorio) {
         for entrada in entradas.flatten() {
             let path = entrada.path();
-            if path.is_file() && e_arquivo_audio(&path) {
+            // O vídeo de fundo da pasta não é música
+            if path.is_file() && e_arquivo_audio(&path) && !crate::fundo::e_fundo_da_pasta(&path) {
                 if let Ok(rel) = path.strip_prefix(raiz)
                     && let Some(nome) = rel.to_str()
                 {
@@ -747,6 +748,32 @@ mod tests {
         let mut caminhos: Vec<String> = saida.iter().map(|t| t.path.clone()).collect();
         caminhos.sort();
         assert_eq!(caminhos, vec!["a.mp3", "sub/b.mp3"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn video_de_fundo_da_pasta_nao_e_faixa() {
+        let raiz = PastaTemporaria::nova("fundo");
+        fs::create_dir_all(raiz.0.join("disco")).unwrap();
+        for nome in [
+            "background.mp4",
+            "disco/Background-chuva.MP4",
+            "disco/furinar-bg.mov",
+            // Estes são música: só vídeo vira fundo, e o nome tem que ser o dele
+            "background.mp3",
+            "backgrounds.mp4",
+            "disco/clipe.mp4",
+        ] {
+            fs::write(raiz.0.join(nome), b"x").unwrap();
+        }
+        let mut saida = Vec::new();
+        coletar_arquivos_audio(&raiz.0, &raiz.0, true, &mut saida);
+        let mut caminhos: Vec<String> = saida.iter().map(|t| t.path.clone()).collect();
+        caminhos.sort();
+        assert_eq!(
+            caminhos,
+            ["background.mp3", "backgrounds.mp4", "disco/clipe.mp4"]
+        );
     }
 
     #[cfg(unix)]

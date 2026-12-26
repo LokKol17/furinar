@@ -19,6 +19,8 @@ const TEMPO_CONEXAO: Duration = Duration::from_secs(10);
 const TEMPO_LIMITE: Duration = Duration::from_secs(30);
 /// Maior resposta aceita: uma playlist de 10 mil faixas dá uns 10 MB.
 const MAIOR_RESPOSTA: u64 = 64 * 1024 * 1024;
+/// Há servidor que ignora o tamanho pedido e manda a capa original.
+const MAIOR_CAPA: u64 = 16 * 1024 * 1024;
 
 /// O que prova a conta ao servidor, no lugar da senha.
 #[derive(Clone, PartialEq)]
@@ -164,6 +166,9 @@ pub struct Faixa {
     /// Extensão do arquivo original, como veio
     #[serde(default)]
     pub sufixo: String,
+    /// Id da capa no servidor (`Cliente::capa`)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capa: Option<String>,
 }
 
 /// O andamento de um download, visto (e cancelado) de outra thread.
@@ -282,18 +287,8 @@ impl Cliente {
         marcha: &Marcha,
     ) -> Result<(), Erro> {
         let formato = if mp3 { "mp3" } else { "raw" };
-        let mut resposta = self.enviar("stream", &[("id", &faixa.id), ("format", formato)])?;
-        let tipo = resposta
-            .headers()
-            .get(reqwest::header::CONTENT_TYPE)
-            .and_then(|t| t.to_str().ok())
-            .unwrap_or("")
-            .to_ascii_lowercase();
-        // O erro da API vem com HTTP 200 no lugar da música
-        let e_texto = tipo.starts_with("text/") || tipo.contains("json") || tipo.contains("xml");
-        if e_texto || !resposta.status().is_success() {
-            return Err(interpretar(resposta).err().unwrap_or(Erro::NaoSubsonic));
-        }
+        let mut resposta =
+            self.pedir_arquivo("stream", &[("id", &faixa.id), ("format", formato)])?;
         // Sem o tamanho anunciado, vale o que veio com a playlist (o do
         // original: o da convertida é outro)
         let esperado = resposta
@@ -323,6 +318,38 @@ impl Cliente {
             return Err(Erro::SemConexao("o download parou no meio".into()));
         }
         Ok(())
+    }
+
+    /// A imagem da capa `id`, com até `lado` pixels.
+    pub fn capa(&self, id: &str, lado: u32) -> Result<Vec<u8>, Erro> {
+        let lado = lado.to_string();
+        let resposta = self.pedir_arquivo("getCoverArt", &[("id", id), ("size", &lado)])?;
+        let mut imagem = Vec::new();
+        resposta
+            .take(MAIOR_CAPA)
+            .read_to_end(&mut imagem)
+            .map_err(erro_de_leitura)?;
+        Ok(imagem)
+    }
+
+    /// Resposta que é um arquivo. O erro da API vem com HTTP 200 no lugar dele.
+    fn pedir_arquivo(
+        &self,
+        rota: &str,
+        parametros: &[(&str, &str)],
+    ) -> Result<reqwest::blocking::Response, Erro> {
+        let resposta = self.enviar(rota, parametros)?;
+        let tipo = resposta
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|t| t.to_str().ok())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        let e_texto = tipo.starts_with("text/") || tipo.contains("json") || tipo.contains("xml");
+        if e_texto || !resposta.status().is_success() {
+            return Err(interpretar(resposta).err().unwrap_or(Erro::NaoSubsonic));
+        }
+        Ok(resposta)
     }
 
     /// O conteúdo de `subsonic-response`, já conferido.
@@ -437,6 +464,7 @@ struct FaixaJson {
     replay_gain: Value,
     size: Value,
     suffix: Value,
+    cover_art: Value,
 }
 
 /// Texto que não é vazio; id numérico também serve.
@@ -471,6 +499,7 @@ fn faixa(f: FaixaJson) -> Option<Faixa> {
         ),
         tamanho: f.size.as_u64().unwrap_or(0),
         sufixo: texto(f.suffix).unwrap_or_default(),
+        capa: texto(f.cover_art),
         id,
     })
 }
@@ -713,7 +742,7 @@ mod tests {
                 r#","playlist":{"id":"b2","name":"Treino","songCount":3,"entry":[
                 {"id":"z9","isDir":false,"title":"Ação","artist":"Banda","album":"Disco","track":3,"discNumber":2,
                  "year":2020,"size":4211,"suffix":"opus","duration":215,"created":"2026-01-02T03:04:05.123456789Z",
-                 "replayGain":{"trackGain":-6.0206,"trackPeak":0.5}},
+                 "replayGain":{"trackGain":-6.0206,"trackPeak":0.5},"coverArt":"mf-z9_65a"},
                 {"id":"a1","title":"Só o título"},
                 {"id":"z9","title":"Ação","artist":"","replayGain":{"albumGain":6.0206,"albumPeak":1}}]}"#,
             )
@@ -732,6 +761,7 @@ mod tests {
         assert_eq!(f.adicionado, 1_767_323_045);
         assert!((f.ganho.unwrap() - 0.5).abs() < 1e-3);
         assert_eq!((f.tamanho, f.sufixo.as_str()), (4211, "opus"));
+        assert_eq!(f.capa.as_deref(), Some("mf-z9_65a"));
         // O que falta não derruba a lista
         let f = &p.faixas[1];
         assert_eq!((f.artista.as_deref(), f.duracao, f.ganho), (None, 0, None));
@@ -778,6 +808,7 @@ mod tests {
             ganho: None,
             tamanho: tamanho as u64,
             sufixo: "opus".into(),
+            capa: None,
         }
     }
 

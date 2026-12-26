@@ -7,6 +7,16 @@ e o projeto adere ao [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Alterado
+
+- As miniaturas do painel da biblioteca (lista, "a seguir" e álbuns) e do mini player mostram a capa das faixas do servidor de música, pedida a ele em tamanho pequeno. Não precisa baixar a música, e a capa fica guardada em disco. As playlists já abertas pegam as capas na próxima atualização.
+
+### Corrigido
+
+- Windows: desconectar o fone com a música tocando travava a reprodução, e só o Stop destravava (voltando ao começo). Agora ela fica em pausa no ponto em que parou, com um aviso, e o Play continua dali na saída de som que estiver ligada. Também vale para o fone que sai, ou entra, durante a pausa.
+- O vídeo de fundo da pasta (`background.mp4`, `furinar-bg.mp4`...) aparecia na lista como se fosse uma música.
+- Ao fechar o painel da biblioteca no modo imersivo, "Nenhuma faixa aqui" piscava enquanto ele saía da tela.
+
 ## [1.13.0] — 2026-12-25
 
 ### Adicionado

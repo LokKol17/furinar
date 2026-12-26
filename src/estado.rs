@@ -194,8 +194,11 @@ pub(crate) struct Engatilhada {
 pub(crate) struct EstadoAudio {
     /// Saída de áudio do sistema. Aberta uma vez e reaproveitada entre seeks
     /// e trocas de faixa: reabrir o dispositivo a cada vez recria o stream,
-    /// a thread e os buffers do backend. Só é fechada no stop.
-    pub(crate) saida: Option<MixerDeviceSink>,
+    /// a thread e os buffers do backend. Fechada no stop e quando o aparelho
+    /// some (`verificar_saida`).
+    pub(crate) saida: Option<saida::Saida>,
+    /// A saída sumiu no meio da faixa, que ficou pausada sem player.
+    pub(crate) saida_caiu: bool,
     /// No lugar da saída, nos testes: nada toca na caixa de som.
     #[cfg(test)]
     pub(crate) saida_falsa: Option<rodio::mixer::Mixer>,
@@ -326,6 +329,7 @@ impl Default for EstadoAudio {
             saida: None,
             #[cfg(test)]
             saida_falsa: None,
+            saida_caiu: false,
             audio_player: None,
             captura: visualizador::Captura::default(),
             duracao_de: None,

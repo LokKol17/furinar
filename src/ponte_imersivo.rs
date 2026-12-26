@@ -1,6 +1,7 @@
 //! Ponte entre o estado do app e o modo imersivo: faixa exibida, painel da
 //! biblioteca, fila "a seguir", prévia da próxima e relógio.
 
+use crate::capas_servidor::CapasServidor;
 use crate::*;
 use slint::Image;
 
@@ -76,15 +77,20 @@ pub(crate) fn atualizar_painel(estado: &mut EstadoAudio, ui: &MainWindow) {
     let indices = &estado.indices_visiveis;
     let bib = &estado.biblioteca;
     let banco = &estado.metadados;
+    let remotas = &estado.remotas;
     painel.publicar(ui, indices.len(), |pos| {
-        item_painel(pasta?, *indices.get(pos)?, tocando, bib, banco)
+        item_painel(pasta?, *indices.get(pos)?, tocando, bib, banco, remotas)
     });
     if painel.mostrando_albuns()
         && let Some(pasta) = pasta
     {
         let lang = translations::get_translations(&estado.idioma);
         painel.publicar_albuns(track::agrupar_albuns(&pasta.tracks, indices), &lang, |i| {
-            Some((pasta.caminho_faixa(i)?, capa_web_de(banco, pasta, i)))
+            Some(miniaturas::Pedido {
+                caminho: pasta.caminho_faixa(i)?,
+                web: capa_web_de(banco, pasta, i),
+                servidor: remotas.capa(&pasta.chave_faixa(i)?),
+            })
         });
     }
 }
@@ -105,6 +111,7 @@ pub(crate) fn item_painel(
     tocando: Option<usize>,
     bib: &Biblioteca,
     banco: &metadados::Banco,
+    remotas: &remotas::Remotas,
 ) -> Option<painel::Item> {
     let t = pasta.tracks.get(indice)?;
     Some(painel::Item {
@@ -119,6 +126,7 @@ pub(crate) fn item_painel(
             .chave_faixa(indice)
             .is_some_and(|k| bib.e_favorita(&k)),
         capa_web: capa_web_de(banco, pasta, indice),
+        capa_servidor: pasta.chave_faixa(indice).and_then(|k| remotas.capa(&k)),
     })
 }
 
@@ -151,7 +159,16 @@ pub(crate) fn fila_a_seguir(estado: &mut EstadoAudio, n: usize) -> Vec<painel::I
     match estado.pasta_reproducao.and_then(|p| estado.pastas.get(p)) {
         Some(pasta) => indices
             .iter()
-            .filter_map(|&i| item_painel(pasta, i, None, &estado.biblioteca, &estado.metadados))
+            .filter_map(|&i| {
+                item_painel(
+                    pasta,
+                    i,
+                    None,
+                    &estado.biblioteca,
+                    &estado.metadados,
+                    &estado.remotas,
+                )
+            })
             .collect(),
         None => Vec::new(),
     }
@@ -236,9 +253,20 @@ pub(crate) fn atualizar_mini(estado: &EstadoAudio, ui: &MainWindow) {
     };
     ui.set_mini_titulo(faixa.titulo.as_str().into());
     ui.set_mini_artista(faixa.artista.as_deref().unwrap_or("").into());
+    // Ainda baixando do servidor: não há arquivo de onde tirar a capa
+    let servidor = estado.remotas.capa(&chave_caminho(&faixa.caminho));
+    let capas = servidor
+        .is_some()
+        .then(|| CapasServidor::do_estado(estado))
+        .flatten();
+    let pedido = miniaturas::Pedido {
+        caminho: faixa.caminho,
+        web: faixa.capa_web,
+        servidor,
+    };
     let ui_fraca = ui.as_weak();
     std::thread::spawn(move || {
-        let capa = miniaturas::miniatura(&faixa.caminho, faixa.capa_web.as_deref());
+        let capa = miniaturas::miniatura(&pedido, capas.as_deref());
         let _ = ui_fraca.upgrade_in_event_loop(move |ui| {
             if let Some(buf) = capa
                 && ui.get_mini_chave() == chave.as_str()
@@ -399,11 +427,12 @@ pub(crate) fn ligar(ui: &MainWindow, estado: &Rc<RefCell<EstadoAudio>>) {
                 return;
             };
             let mut e = estado.borrow_mut();
+            let capas = aberto.then(|| CapasServidor::do_estado(&e)).flatten();
             let Some(imv) = e.imersivo.as_mut() else {
                 return;
             };
             if aberto {
-                imv.painel = Some(painel::Painel::novo(&ui));
+                imv.painel = Some(painel::Painel::novo(&ui, capas));
                 atualizar_painel(&mut e, &ui);
                 atualizar_fila(&mut e);
             } else {

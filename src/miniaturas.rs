@@ -3,8 +3,9 @@
 //! Duas threads atendem uma fila em que o pedido novo substitui o anterior:
 //! rolar a lista rápido não deixa trabalho velho na frente. As capas reduzidas
 //! ficam em cache no disco, então a segunda visita a uma pasta não decodifica
-//! capa nenhuma; ele tem teto (`LIMITE_CACHE`) e perde primeiro o que foi
-//! usado há mais tempo. As threads terminam quando o `Carregador` é solto.
+//! capa nenhuma, nem pede de novo a do servidor. Ele tem teto
+//! (`LIMITE_CACHE`) e perde primeiro o que foi usado há mais tempo. As threads
+//! terminam quando o `Carregador` é solto.
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -18,7 +19,9 @@ use lofty::prelude::*;
 use lofty::probe::Probe;
 use slint::{Rgba8Pixel, SharedPixelBuffer};
 
+use crate::biblioteca::chave_caminho;
 use crate::capa;
+use crate::capas_servidor::CapasServidor;
 
 /// Lado da miniatura (o painel mostra 40 px; sobra para telas HiDPI).
 pub const LADO: u32 = 96;
@@ -34,8 +37,15 @@ const BLOCO: u64 = 4096;
 /// Miniatura pronta para virar `slint::Image` (`None`: a faixa não tem capa).
 pub type Capa = Option<SharedPixelBuffer<Rgba8Pixel>>;
 
-/// Faixa e, se houver, a capa baixada da web (a última opção).
-pub type Pedido = (PathBuf, Option<PathBuf>);
+/// Faixa e de onde mais a capa dela pode vir.
+#[derive(Clone, Default)]
+pub struct Pedido {
+    pub caminho: PathBuf,
+    /// Capa baixada da web (a última opção)
+    pub web: Option<PathBuf>,
+    /// Faixa do servidor: id da capa lá, no lugar do arquivo
+    pub servidor: Option<String>,
+}
 
 struct Fila {
     pendentes: VecDeque<Pedido>,
@@ -50,11 +60,11 @@ pub struct Carregador {
 }
 
 impl Carregador {
-    pub fn novo() -> Self {
-        Self::com_cache(pasta_cache())
+    pub fn novo(servidor: Option<Arc<CapasServidor>>) -> Self {
+        Self::com_cache(pasta_cache(), servidor)
     }
 
-    fn com_cache(cache: Option<PathBuf>) -> Self {
+    fn com_cache(cache: Option<PathBuf>, servidor: Option<Arc<CapasServidor>>) -> Self {
         let fila: Compartilhada = Arc::new((
             Mutex::new(Fila {
                 pendentes: VecDeque::new(),
@@ -72,9 +82,10 @@ impl Carregador {
             let fila = fila.clone();
             let tx = tx.clone();
             let cache = cache.clone();
+            let servidor = servidor.clone();
             let _ = std::thread::Builder::new()
                 .name("furinar-capas".into())
-                .spawn(move || trabalhar(&fila, &tx, cache.as_deref()));
+                .spawn(move || trabalhar(&fila, &tx, cache.as_deref(), servidor.as_deref()));
         }
         Self { fila, rx }
     }
@@ -105,10 +116,15 @@ impl Drop for Carregador {
     }
 }
 
-fn trabalhar(fila: &Compartilhada, tx: &Sender<(PathBuf, Capa)>, cache: Option<&Path>) {
+fn trabalhar(
+    fila: &Compartilhada,
+    tx: &Sender<(PathBuf, Capa)>,
+    cache: Option<&Path>,
+    servidor: Option<&CapasServidor>,
+) {
     let (trava, sinal) = &**fila;
     loop {
-        let (caminho, web) = {
+        let pedido = {
             let Ok(mut f) = trava.lock() else {
                 return;
             };
@@ -125,23 +141,24 @@ fn trabalhar(fila: &Compartilhada, tx: &Sender<(PathBuf, Capa)>, cache: Option<&
                 };
             }
         };
-        let capa = carregar(&caminho, web.as_deref(), cache);
-        if tx.send((caminho, capa)).is_err() {
+        let capa = carregar(&pedido, cache, servidor);
+        if tx.send((pedido.caminho, capa)).is_err() {
             return;
         }
     }
 }
 
 /// Miniatura de uma faixa só, com o cache em disco (mini player).
-pub fn miniatura(caminho: &Path, web: Option<&Path>) -> Capa {
-    carregar(caminho, web, pasta_cache().as_deref())
+pub fn miniatura(pedido: &Pedido, servidor: Option<&CapasServidor>) -> Capa {
+    carregar(pedido, pasta_cache().as_deref(), servidor)
 }
 
 /// Acha a miniatura: do cache (sem nem abrir a faixa), ou da capa embutida /
-/// `cover.jpg` / capa baixada `web` (e então grava no cache). Arquivo de cache
-/// vazio quer dizer "essa faixa não tem capa", para não procurar de novo.
-pub fn carregar(caminho: &Path, web: Option<&Path>, cache: Option<&Path>) -> Capa {
-    let arquivo_cache = cache.and_then(|pasta| chave(caminho, web).map(|k| pasta.join(k)));
+/// `cover.jpg` / servidor / capa baixada `web` (e então grava no cache).
+/// Arquivo de cache vazio quer dizer "essa faixa não tem capa", para não
+/// procurar de novo.
+fn carregar(pedido: &Pedido, cache: Option<&Path>, servidor: Option<&CapasServidor>) -> Capa {
+    let arquivo_cache = cache.and_then(|pasta| chave(pedido).map(|k| pasta.join(k)));
     if let Some(arquivo) = &arquivo_cache
         && let Ok(bytes) = std::fs::read(arquivo)
     {
@@ -154,6 +171,29 @@ pub fn carregar(caminho: &Path, web: Option<&Path>, cache: Option<&Path>) -> Cap
             .map(|img| capa::para_buffer(&img.to_rgba8()));
     }
 
+    // Servidor fora do ar não é "sem capa": isso não vai para o cache
+    let (achada, definitiva) = match &pedido.servidor {
+        Some(id) => {
+            let chave = chave_caminho(&pedido.caminho);
+            match servidor.map(|s| s.buscar(&chave, id, LADO * 2)) {
+                Some(Ok(imagem)) => (imagem, true),
+                _ => (None, false),
+            }
+        }
+        None => (capa_do_arquivo(&pedido.caminho), true),
+    };
+    let reduzida = achada
+        .or_else(|| std::fs::read(pedido.web.as_ref()?).ok())
+        .and_then(|b| image::load_from_memory(&b).ok())
+        .map(|img| img.resize_to_fill(LADO, LADO, image::imageops::FilterType::Triangle));
+    if let Some(arquivo) = arquivo_cache.filter(|_| definitiva) {
+        gravar(&arquivo, reduzida.as_ref());
+    }
+    reduzida.map(|img| capa::para_buffer(&img.to_rgba8()))
+}
+
+/// Capa embutida, quadro do vídeo ou `cover.jpg` da pasta.
+fn capa_do_arquivo(caminho: &Path) -> Option<Vec<u8>> {
     let opcoes = ParseOptions::new().read_properties(false);
     let embutida = Probe::open(caminho)
         .and_then(|p| p.options(opcoes).read())
@@ -162,16 +202,9 @@ pub fn carregar(caminho: &Path, web: Option<&Path>, cache: Option<&Path>) -> Cap
             let tag = arquivo.primary_tag().or_else(|| arquivo.first_tag())?;
             capa::capa_da_tag(tag)
         });
-    let reduzida = embutida
+    embutida
         .or_else(|| crate::ffmpeg::quadro_jpeg(caminho, LADO * 2))
         .or_else(|| capa::capa_da_pasta(caminho))
-        .or_else(|| std::fs::read(web?).ok())
-        .and_then(|b| image::load_from_memory(&b).ok())
-        .map(|img| img.resize_to_fill(LADO, LADO, image::imageops::FilterType::Triangle));
-    if let Some(arquivo) = &arquivo_cache {
-        gravar(arquivo, reduzida.as_ref());
-    }
-    reduzida.map(|img| capa::para_buffer(&img.to_rgba8()))
 }
 
 /// Grava via arquivo temporário + rename: outra thread (ou outra instância)
@@ -250,20 +283,26 @@ pub fn hash_texto(texto: &str) -> String {
 
 /// Nome do arquivo de cache: hash do caminho + data de modificação +
 /// tamanho (+ a capa da web, quando ela existe). Trocou a capa (ou o
-/// arquivo), muda a chave.
-pub fn chave(caminho: &Path, web: Option<&Path>) -> Option<String> {
-    let meta = std::fs::metadata(caminho).ok()?;
-    let mtime = meta
-        .modified()
-        .ok()?
-        .duration_since(UNIX_EPOCH)
-        .ok()?
-        .as_nanos();
+/// arquivo), muda a chave. Da faixa do servidor, a chave dela + o id da capa,
+/// que no Navidrome muda junto com a imagem.
+fn chave(pedido: &Pedido) -> Option<String> {
     let mut h = Fnv::default();
-    h.escrever(caminho.to_string_lossy().as_bytes());
-    h.escrever(&mtime.to_le_bytes());
-    h.escrever(&meta.len().to_le_bytes());
-    if let Some(web) = web.filter(|w| w.is_file()) {
+    h.escrever(pedido.caminho.to_string_lossy().as_bytes());
+    if let Some(id) = &pedido.servidor {
+        h.escrever(b"\n");
+        h.escrever(id.as_bytes());
+    } else {
+        let meta = std::fs::metadata(&pedido.caminho).ok()?;
+        let mtime = meta
+            .modified()
+            .ok()?
+            .duration_since(UNIX_EPOCH)
+            .ok()?
+            .as_nanos();
+        h.escrever(&mtime.to_le_bytes());
+        h.escrever(&meta.len().to_le_bytes());
+    }
+    if let Some(web) = pedido.web.as_ref().filter(|w| w.is_file()) {
         h.escrever(web.to_string_lossy().as_bytes());
     }
     Some(format!("{:016x}.jpg", h.0))
@@ -308,6 +347,9 @@ pub(crate) fn pasta_cache_furinar() -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::ServidorSalvo;
+    use crate::servidor_falso::{Resposta, ServidorFalso};
+    use crate::subsonic::Credencial;
 
     struct TempDir(PathBuf);
     impl TempDir {
@@ -333,16 +375,23 @@ mod tests {
             .join(nome)
     }
 
+    fn local(caminho: &Path) -> Pedido {
+        Pedido {
+            caminho: caminho.into(),
+            ..Default::default()
+        }
+    }
+
     #[test]
     fn chave_muda_quando_o_arquivo_muda() {
         let tmp = TempDir::novo("chave");
         let a = tmp.0.join("a.mp3");
         std::fs::write(&a, b"um").unwrap();
-        let antes = chave(&a, None).unwrap();
-        assert_eq!(chave(&a, None).unwrap(), antes);
+        let antes = chave(&local(&a)).unwrap();
+        assert_eq!(chave(&local(&a)).unwrap(), antes);
         std::fs::write(&a, b"outro conteudo").unwrap();
-        assert_ne!(chave(&a, None).unwrap(), antes);
-        assert!(chave(&tmp.0.join("nao-existe.mp3"), None).is_none());
+        assert_ne!(chave(&local(&a)).unwrap(), antes);
+        assert!(chave(&local(&tmp.0.join("nao-existe.mp3"))).is_none());
     }
 
     #[test]
@@ -357,12 +406,12 @@ mod tests {
             .save(musicas.join("cover.png"))
             .unwrap();
 
-        let capa = carregar(&faixa, None, Some(&cache)).expect("capa da pasta");
+        let capa = carregar(&local(&faixa), Some(&cache), None).expect("capa da pasta");
         assert_eq!((capa.width(), capa.height()), (LADO, LADO));
 
         // Sem o cover.png, a miniatura sai do cache
         std::fs::remove_file(musicas.join("cover.png")).unwrap();
-        let de_novo = carregar(&faixa, None, Some(&cache)).expect("capa do cache");
+        let de_novo = carregar(&local(&faixa), Some(&cache), None).expect("capa do cache");
         let px = de_novo.as_slice()[(LADO * LADO / 2) as usize];
         assert!(px.r > 150 && px.g < 80, "cor do cache: {px:?}");
     }
@@ -374,9 +423,97 @@ mod tests {
         std::fs::copy(fixture("tone.mp3"), &faixa).unwrap();
         let cache = tmp.0.join("cache");
 
-        assert!(carregar(&faixa, None, Some(&cache)).is_none());
-        let marcador = cache.join(chave(&faixa, None).unwrap());
+        assert!(carregar(&local(&faixa), Some(&cache), None).is_none());
+        let marcador = cache.join(chave(&local(&faixa)).unwrap());
         assert_eq!(std::fs::metadata(marcador).unwrap().len(), 0);
+    }
+
+    /// Faixa do servidor `c`, com a capa que ele diz que ela tem.
+    fn remota(capa: &str) -> Pedido {
+        Pedido {
+            caminho: "subsonic://c/a".into(),
+            servidor: Some(capa.into()),
+            web: None,
+        }
+    }
+
+    fn capas(s: &ServidorFalso, codigo: &str) -> CapasServidor {
+        let conta = ServidorSalvo {
+            codigo: codigo.into(),
+            endereco: s.endereco.clone(),
+            usuario: "ana".into(),
+            no_cofre: false,
+        };
+        CapasServidor::novo(conta, Some(Credencial::da_senha("x")))
+    }
+
+    fn png(cor: [u8; 3]) -> Resposta {
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image::RgbImage::from_pixel(192, 192, image::Rgb(cor))
+            .write_to(&mut bytes, ImageFormat::Png)
+            .unwrap();
+        Resposta::Http(
+            200,
+            vec!["Content-Type: image/png".into()],
+            bytes.into_inner(),
+        )
+    }
+
+    #[test]
+    fn capa_da_faixa_do_servidor_vem_da_api_e_fica_no_cache() {
+        let tmp = TempDir::novo("servidor");
+        let s = ServidorFalso::novo(|_| png([200, 30, 30]));
+        let servidor = capas(&s, "c");
+        let capa = carregar(&remota("mf-1"), Some(&tmp.0), Some(&servidor)).expect("capa");
+        assert_eq!((capa.width(), capa.height()), (LADO, LADO));
+        let px = capa.as_slice()[0];
+        assert!(px.r > 150 && px.g < 80, "{px:?}");
+        let r = &s.recebidos()[0];
+        // A credencial só vai no corpo
+        assert_eq!(r.linha, "POST /rest/getCoverArt.view HTTP/1.1");
+        assert_eq!(
+            (r.campo("id"), r.campo("size")),
+            (Some("mf-1"), Some("192"))
+        );
+
+        // De novo, e sem conta: do cache. Trocada lá, o id é outro: pede
+        assert!(carregar(&remota("mf-1"), Some(&tmp.0), Some(&servidor)).is_some());
+        assert!(carregar(&remota("mf-1"), Some(&tmp.0), None).is_some());
+        assert_eq!(s.recebidos().len(), 1);
+        assert!(carregar(&remota("mf-2"), Some(&tmp.0), Some(&servidor)).is_some());
+        assert_eq!(s.recebidos().len(), 2);
+    }
+
+    #[test]
+    fn so_o_servidor_diz_que_a_faixa_nao_tem_capa() {
+        let tmp = TempDir::novo("servidor-sem");
+        let guardadas = || std::fs::read_dir(&tmp.0).unwrap().count();
+        // Uma falha passageira não marca nada, e não derruba as outras capas
+        let s = ServidorFalso::novo(|r| match r.campo("id") {
+            Some("ruim") => Resposta::Http(502, vec![], vec![]),
+            _ => Resposta::erro(70, "Artwork not found"),
+        });
+        let servidor = capas(&s, "c");
+        assert!(carregar(&remota("ruim"), Some(&tmp.0), Some(&servidor)).is_none());
+        assert_eq!(guardadas(), 0);
+        for _ in 0..2 {
+            assert!(carregar(&remota("sem"), Some(&tmp.0), Some(&servidor)).is_none());
+        }
+        assert_eq!((guardadas(), s.recebidos().len()), (1, 2));
+
+        // Senha que não vale mais: um pedido basta para saber
+        let s = ServidorFalso::novo(|_| Resposta::erro(40, "Wrong username or password"));
+        let servidor = capas(&s, "c");
+        for id in ["a", "b", "c"] {
+            assert!(carregar(&remota(id), Some(&tmp.0), Some(&servidor)).is_none());
+        }
+        assert_eq!((guardadas(), s.recebidos().len()), (1, 1));
+
+        // Faixa de um servidor que não é o da conta: nem pergunta
+        let s = ServidorFalso::novo(|_| png([1, 2, 3]));
+        let servidor = capas(&s, "outro");
+        assert!(carregar(&remota("a"), Some(&tmp.0), Some(&servidor)).is_none());
+        assert!(s.recebidos().is_empty());
     }
 
     #[test]
@@ -385,8 +522,8 @@ mod tests {
         let faixa = tmp.0.join("tone.mp3");
         std::fs::copy(fixture("tone.mp3"), &faixa).unwrap();
         let cache = tmp.0.join("cache");
-        carregar(&faixa, None, Some(&cache));
-        let marcador = cache.join(chave(&faixa, None).unwrap());
+        carregar(&local(&faixa), Some(&cache), None);
+        let marcador = cache.join(chave(&local(&faixa)).unwrap());
         let antiga = UNIX_EPOCH + std::time::Duration::from_secs(1_000_000);
         std::fs::File::options()
             .write(true)
@@ -395,7 +532,7 @@ mod tests {
             .set_modified(antiga)
             .unwrap();
 
-        carregar(&faixa, None, Some(&cache));
+        carregar(&local(&faixa), Some(&cache), None);
         let agora = std::fs::metadata(&marcador).unwrap().modified().unwrap();
         assert!(agora > antiga);
     }
@@ -431,8 +568,8 @@ mod tests {
     #[test]
     fn carregador_entrega_e_encerra() {
         // Sem cache: o teste não escreve no ~/.cache de quem roda
-        let carregador = Carregador::com_cache(None);
-        carregador.pedir(vec![(fixture("tone.mp3"), None)]);
+        let carregador = Carregador::com_cache(None, None);
+        carregador.pedir(vec![local(&fixture("tone.mp3"))]);
         let inicio = std::time::Instant::now();
         loop {
             if let Some((caminho, capa)) = carregador.recebidos().next() {

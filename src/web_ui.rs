@@ -1020,6 +1020,7 @@ mod tests {
                     ganho: None,
                     tamanho: 0,
                     sufixo: String::new(),
+                    capa: None,
                 }],
             },
         );

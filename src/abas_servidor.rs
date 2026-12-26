@@ -621,6 +621,7 @@ mod tests {
                 ganho: None,
                 tamanho: 0,
                 sufixo: String::new(),
+                capa: None,
             })
             .to_vec();
         e.remotas.atualizar(

@@ -615,6 +615,7 @@ mod tests {
             ganho: None,
             tamanho: 1000,
             sufixo: sufixo.into(),
+            capa: None,
         }
     }
 

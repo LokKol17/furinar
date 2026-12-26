@@ -472,10 +472,7 @@ pub(crate) fn abrir_externos(estado: &mut EstadoAudio, ui: &MainWindow, caminhos
     }
     let (chaves, nome, origem) = match primeiro.parent() {
         Some(pai) if arquivos.len() == 1 => {
-            let mut irmaos = Vec::new();
-            coletar_arquivos_audio(pai, pai, false, &mut irmaos);
-            irmaos.sort_by(|a, b| a.path.cmp(&b.path));
-            let chaves: Vec<String> = irmaos.iter().map(|t| chave_faixa(pai, &t.path)).collect();
+            let chaves = irmaos_de(primeiro, pai);
             let nome = pai.file_name().map_or_else(
                 || pai.to_string_lossy().into_owned(),
                 |n| n.to_string_lossy().into_owned(),
@@ -505,6 +502,20 @@ pub(crate) fn abrir_externos(estado: &mut EstadoAudio, ui: &MainWindow, caminhos
             lang.get("toast_playing").copied().unwrap_or("")
         ),
     );
+}
+
+/// As faixas da pasta de `arquivo`, em ordem, com ele sempre no meio: aberto
+/// de propósito, até o vídeo de fundo da pasta toca.
+fn irmaos_de(arquivo: &Path, pai: &Path) -> Vec<String> {
+    let mut irmaos = Vec::new();
+    coletar_arquivos_audio(pai, pai, false, &mut irmaos);
+    let mut chaves: Vec<String> = irmaos.iter().map(|t| chave_faixa(pai, &t.path)).collect();
+    let alvo = chave_caminho(arquivo);
+    if track::e_arquivo_audio(arquivo) && !chaves.contains(&alvo) {
+        chaves.push(alvo);
+    }
+    chaves.sort();
+    chaves
 }
 
 /// Toca `arquivo` numa aba de pasta que já o tem. `false` se nenhuma tem.
@@ -822,7 +833,28 @@ mod tests {
             ganho: None,
             tamanho: 0,
             sufixo: String::new(),
+            capa: None,
         }
+    }
+
+    #[test]
+    fn video_de_fundo_aberto_de_proposito_entra_na_lista() {
+        let pasta =
+            std::env::temp_dir().join(format!("furinar-teste-abrir-{}", std::process::id()));
+        fs::create_dir_all(&pasta).unwrap();
+        for nome in ["a.mp3", "background.mp4", "c.mp3"] {
+            fs::write(pasta.join(nome), b"x").unwrap();
+        }
+        let nomes = |aberto: &str| -> Vec<String> {
+            irmaos_de(&pasta.join(aberto), &pasta)
+                .iter()
+                .map(|k| k.rsplit('/').next().unwrap().to_string())
+                .collect()
+        };
+        let (musica, fundo) = (nomes("a.mp3"), nomes("background.mp4"));
+        fs::remove_dir_all(&pasta).unwrap();
+        assert_eq!(musica, ["a.mp3", "c.mp3"]);
+        assert_eq!(fundo, ["a.mp3", "background.mp4", "c.mp3"]);
     }
 
     /// Favoritas, mais tocadas e `.m3u8` misturam arquivos e faixas do

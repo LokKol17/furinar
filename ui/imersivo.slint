@@ -435,9 +435,19 @@ export component TelaImersiva inherits Rectangle {
 
     changed painel_aberto => {
         root.acordar();
-        root.painel_alternado(root.painel_aberto);
         if (root.painel_aberto) {
+            root.painel_alternado(true);
             painel.abrir();
+        } else if (root.painel_fora) {
+            root.painel_alternado(false);
+        }
+    }
+    // Fechando, a lista só é solta depois que a gaveta sai da tela: antes
+    // disso ela apareceria vazia, deslizando
+    property <bool> painel_fora: painel.x >= root.width;
+    changed painel_fora => {
+        if (root.painel_fora && !root.painel_aberto) {
+            root.painel_alternado(false);
         }
     }
 

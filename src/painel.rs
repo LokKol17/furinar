@@ -11,9 +11,11 @@ use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use slint::{Image, Model, ModelRc, VecModel};
 
+use crate::capas_servidor::CapasServidor;
 use crate::miniaturas::{Carregador, Pedido};
 use crate::track::GrupoAlbum;
 use crate::translations::Translations;
@@ -38,6 +40,8 @@ pub struct Item {
     pub favorita: bool,
     /// Capa baixada da web (se a faixa e a pasta não têm uma).
     pub capa_web: Option<PathBuf>,
+    /// Faixa do servidor: id da capa lá.
+    pub capa_servidor: Option<String>,
 }
 
 /// Miniatura de uma faixa.
@@ -70,7 +74,7 @@ pub struct Painel {
 }
 
 impl Painel {
-    pub fn novo(ui: &MainWindow) -> Self {
+    pub fn novo(ui: &MainWindow, servidor: Option<Arc<CapasServidor>>) -> Self {
         let linhas = Rc::new(VecModel::default());
         let linhas_fila = Rc::new(VecModel::default());
         let cartoes = Rc::new(VecModel::default());
@@ -78,7 +82,7 @@ impl Painel {
         ui.set_imv_fila(ModelRc::from(linhas_fila.clone()));
         ui.set_imv_albuns(ModelRc::from(cartoes.clone()));
         Self {
-            carregador: Carregador::novo(),
+            carregador: Carregador::novo(servidor),
             infos: HashMap::new(),
             total: 0,
             primeira: 0,
@@ -258,8 +262,8 @@ impl Painel {
         if !self.albuns_visiveis.contains(&i) {
             return None;
         }
-        let (caminho, _) = self.capas_albuns.get(i)?.as_ref()?;
-        self.infos.get(caminho)?.capa.clone()
+        let pedido = self.capas_albuns.get(i)?.as_ref()?;
+        self.infos.get(&pedido.caminho)?.capa.clone()
     }
 
     fn atualizar_cartoes(&self) {
@@ -290,7 +294,11 @@ impl Painel {
             .iter()
             .take(self.albuns_visiveis.len())
             .flatten();
-        let pedido = |i: &Item| (i.caminho.clone(), i.capa_web.clone());
+        let pedido = |i: &Item| Pedido {
+            caminho: i.caminho.clone(),
+            web: i.capa_web.clone(),
+            servidor: i.capa_servidor.clone(),
+        };
         let ordem = perto
             .into_iter()
             .map(|(_, i)| pedido(i))
@@ -300,18 +308,18 @@ impl Painel {
 
         let mut vistos = HashSet::new();
         let mut pedidos = Vec::new();
-        for (caminho, web) in ordem {
-            if vistos.contains(&caminho) {
+        for pedido in ordem {
+            if vistos.contains(&pedido.caminho) {
                 continue;
             }
-            let falta = match self.infos.get(&caminho) {
+            let falta = match self.infos.get(&pedido.caminho) {
                 None => true,
                 Some(info) => info.tem_capa && info.capa.is_none(),
             };
+            vistos.insert(pedido.caminho.clone());
             if falta {
-                pedidos.push((caminho.clone(), web));
+                pedidos.push(pedido);
             }
-            vistos.insert(caminho);
         }
         self.carregador.pedir(pedidos);
 
@@ -401,6 +409,7 @@ mod tests {
             tocando: true,
             favorita: true,
             capa_web: None,
+            capa_servidor: None,
         };
         let l = linha(&item, None);
         assert_eq!(l.detalhe, "Banda • Disco");

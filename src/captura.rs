@@ -184,7 +184,13 @@ fn captura_modo_normal() {
         ui.set_mini_titulo(t.titulo.as_str().into());
         ui.set_mini_artista(t.artista.as_deref().unwrap_or("").into());
         if let Some(c) = e.pastas[pasta].caminho_faixa(2)
-            && let Some(buf) = miniaturas::miniatura(&c, None)
+            && let Some(buf) = miniaturas::miniatura(
+                &miniaturas::Pedido {
+                    caminho: c,
+                    ..Default::default()
+                },
+                None,
+            )
         {
             ui.set_mini_capa(slint::Image::from_rgba8(buf));
             ui.set_mini_tem_capa(true);
@@ -408,6 +414,7 @@ fn captura_modo_imersivo() {
         pasta.carregada = true;
         let mut bib = Biblioteca::default();
         let sem_correcoes = metadados::Banco::default();
+        let sem_servidor = remotas::Remotas::default();
         if let Some(k) = atual.and_then(|i| pasta.chave_faixa(i + 1)) {
             bib.alternar_favorita(&k);
         }
@@ -428,14 +435,17 @@ fn captura_modo_imersivo() {
             r.render(&mut lixo, largura as usize);
         });
         ui.set_imv_painel_aberto(true);
-        let mut p = painel::Painel::novo(&ui);
+        let mut p = painel::Painel::novo(&ui, None);
         let inicio = atual.unwrap_or(0).saturating_sub(6);
         p.rolou(inicio, 17);
         p.publicar(&ui, pasta.tracks.len(), |pos| {
-            item_painel(&pasta, pos, atual, &bib, &sem_correcoes)
+            item_painel(&pasta, pos, atual, &bib, &sem_correcoes, &sem_servidor)
         });
         let fila = (1..=5)
-            .filter_map(|k| item_painel(&pasta, atual.unwrap_or(0) + k, None, &bib, &sem_correcoes))
+            .filter_map(|k| {
+                let i = atual.unwrap_or(0) + k;
+                item_painel(&pasta, i, None, &bib, &sem_correcoes, &sem_servidor)
+            })
             .collect();
         p.publicar_fila(fila);
         // FURINAR_CAPTURA_ALBUNS=1: a guia da grade
@@ -446,7 +456,12 @@ fn captura_modo_imersivo() {
             p.publicar_albuns(
                 track::agrupar_albuns(&pasta.tracks, &todas),
                 &translations::pt_br(),
-                |i| Some((pasta.caminho_faixa(i)?, None)),
+                |i| {
+                    Some(miniaturas::Pedido {
+                        caminho: pasta.caminho_faixa(i)?,
+                        ..Default::default()
+                    })
+                },
             );
             ui.set_imv_guia(painel::GUIA_ALBUNS);
         }
@@ -981,4 +996,227 @@ fn fluxo_tocar_do_servidor() {
     for r in servidor.recebidos() {
         assert!(!r.linha.contains('?') && !r.corpo.contains("s3nh4"));
     }
+}
+
+/// Fone desconectado no meio da música: ela pausa onde estava, e o Play
+/// continua dali numa saída nova. Manual, como os outros da janela inteira.
+#[test]
+#[ignore = "monta a janela inteira"]
+fn fluxo_fone_desconectado() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    preparar_janela();
+    let raiz = config::config_path().with_file_name("musicas");
+    fs::create_dir_all(&raiz).unwrap();
+    for nome in ["a.wav", "b.wav"] {
+        fs::write(raiz.join(nome), wav(60)).unwrap();
+    }
+    let (ui, estado) = app_de_teste("http://127.0.0.1:9");
+    {
+        let mut e = estado.borrow_mut();
+        e.pastas[2] = PastaMusical::pasta(raiz);
+        garantir_pasta_carregada(&mut e, 2);
+        atualizar_lista(&mut e, &ui);
+    }
+
+    // Cada fone é um mixer com quem o consuma; "tirar" é parar de consumir,
+    // como o Windows faz
+    let fone_na_orelha = Arc::new(AtomicUsize::new(0));
+    let por_fone = |numero: usize| {
+        let taxa = std::num::NonZero::new(48_000).unwrap();
+        let (mixer, mut fonte) = rodio::mixer::mixer(std::num::NonZero::new(2).unwrap(), taxa);
+        estado.borrow_mut().saida_falsa = Some(mixer);
+        fone_na_orelha.store(numero, Ordering::Relaxed);
+        let na_orelha = fone_na_orelha.clone();
+        std::thread::spawn(move || {
+            while na_orelha.load(Ordering::Relaxed) == numero {
+                for _ in 0..4800 {
+                    fonte.next();
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        });
+    };
+    let tirar_fone = || {
+        fone_na_orelha.store(0, Ordering::Relaxed);
+        estado.borrow().saida.as_ref().unwrap().derrubar();
+    };
+    let quadro = || {
+        let mut e = estado.borrow_mut();
+        atualizar_progresso(&mut e, &ui);
+        verificar_saida(&mut e, &ui);
+    };
+    let tempo = || estado.borrow().tempo_decorrido;
+    let ate = |segundos: f64| {
+        for _ in 0..1000 {
+            quadro();
+            if tempo() >= segundos {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        panic!("parou em {}", tempo());
+    };
+    let aviso = || ui.get_toast_texto().contains("desconectado");
+
+    // Tocando: pausa no mesmo ponto e avisa
+    por_fone(1);
+    ui.invoke_musica_selecionada(0);
+    ate(5.0);
+    assert!(ui.get_tocando());
+    tirar_fone();
+    quadro();
+    let parou = tempo();
+    assert!(parou >= 5.0 && !ui.get_tocando() && aviso());
+    assert!(estado.borrow().saida.is_none(), "a saída morta foi solta");
+    for _ in 0..20 {
+        quadro();
+    }
+    assert_eq!((tempo(), estado.borrow().indice_atual), (parou, Some(0)));
+
+    // Outro fone, e o Play segue dali, não do zero
+    por_fone(2);
+    ui.invoke_play_pause();
+    assert!(ui.get_tocando() && tempo() >= parou - 1.0);
+    ate(parou + 3.0);
+
+    // Em pausa, sai sem aviso; o Play também continua de onde estava
+    ui.invoke_play_pause();
+    let pausou = tempo();
+    ui.set_toast_texto("".into());
+    tirar_fone();
+    quadro();
+    assert!(!ui.get_tocando() && !aviso());
+    por_fone(3);
+    ui.invoke_play_pause();
+    assert!(ui.get_tocando() && tempo() >= pausou - 1.0);
+    ate(pausou + 2.0);
+
+    // O fone saiu e o Play veio antes de o timer notar
+    ui.invoke_play_pause();
+    let pausou = tempo();
+    tirar_fone();
+    por_fone(4);
+    ui.invoke_play_pause();
+    ate(pausou + 2.0);
+
+    // Mexer na barra com a saída morta não pode esperar por ela
+    ui.invoke_play_pause();
+    tirar_fone();
+    por_fone(5);
+    seek_pedido(&mut estado.borrow_mut(), &ui, 30);
+    assert!(!ui.get_tocando());
+    ui.invoke_play_pause();
+    ate(32.0);
+
+    // O Stop continua voltando para o começo
+    stop_music(&mut estado.borrow_mut(), &ui);
+    assert_eq!(tempo(), 0.0);
+    fone_na_orelha.store(0, Ordering::Relaxed);
+}
+
+/// Painel da tela cheia numa playlist do servidor: as capas vêm da API sem
+/// baixar as músicas, e fechar não esvazia a lista antes de ela sair da tela.
+/// Rodar também com `XDG_CACHE_HOME` numa pasta de teste.
+#[test]
+#[ignore = "monta a janela inteira"]
+fn fluxo_painel_do_servidor() {
+    use crate::servidor_falso::{Resposta, ServidorFalso};
+    use slint::Model;
+
+    let janela = preparar_janela();
+    assert!(
+        std::env::var("XDG_CACHE_HOME").is_ok_and(|p| p.contains("furinar-teste")),
+        "rode com XDG_CACHE_HOME=<pasta com furinar-teste no nome>"
+    );
+    janela.set_size(slint::PhysicalSize::new(1280, 720));
+    let servidor = ServidorFalso::novo(|r| {
+        if r.linha.contains("getCoverArt") {
+            if r.campo("id") == Some("sem") {
+                return Resposta::erro(70, "Artwork not found");
+            }
+            let mut png = std::io::Cursor::new(Vec::new());
+            image::RgbImage::from_pixel(192, 192, image::Rgb([30, 90, 200]))
+                .write_to(&mut png, image::ImageFormat::Png)
+                .unwrap();
+            let tipo = vec!["Content-Type: image/png".into()];
+            return Resposta::Http(200, tipo, png.into_inner());
+        }
+        Resposta::ok(
+            r#","playlist":{"id":"p1","name":"Água","entry":[
+            {"id":"a","title":"A","album":"Um","coverArt":"mf-a"},
+            {"id":"b","title":"B","album":"Dois"},
+            {"id":"sem","title":"C","album":"Dois","coverArt":"sem"}]}"#,
+        )
+    });
+    let (ui, estado) = app_de_teste(&servidor.endereco);
+    ponte_imersivo::ligar(&ui, &estado);
+    ui.show().unwrap();
+    let quadro = || {
+        slint::platform::update_timers_and_animations();
+        abas_servidor::processar(&mut estado.borrow_mut(), &ui);
+        janela.request_redraw();
+        janela.draw_if_needed(|r| {
+            let mut lixo = vec![slint::Rgb8Pixel::default(); 1280 * 720];
+            r.render(&mut lixo, 1280);
+        });
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    let ate = |que: &str, pronto: &dyn Fn() -> bool| {
+        for _ in 0..1000 {
+            quadro();
+            if pronto() {
+                return;
+            }
+        }
+        panic!("não aconteceu: {que}");
+    };
+    let com_painel = || {
+        let e = estado.borrow();
+        e.imersivo.as_ref().is_some_and(|i| i.painel.is_some())
+    };
+
+    ui.global::<ServidorUi>().invoke_abrir_playlist("p1".into());
+    ate("faixas", &|| estado.borrow().pastas[3].tracks.len() == 3);
+    ui.invoke_alternar_imersivo();
+    quadro();
+    ui.set_imv_painel_aberto(true);
+    let capas = || -> Vec<bool> {
+        let linhas = ui.get_imv_painel_linhas();
+        linhas.iter().map(|l| l.tem_capa).collect()
+    };
+    ate("capas do servidor", &|| capas() == [true, true, false]);
+    let pedidos = servidor.recebidos();
+    assert!(!pedidos.iter().any(|r| r.linha.contains("stream")));
+
+    // Fechando: a lista fica até a gaveta sumir, e só então é solta
+    ui.set_imv_painel_aberto(false);
+    let fechou = Instant::now();
+    for _ in 0..1000 {
+        quadro();
+        if !com_painel() {
+            break;
+        }
+        assert_eq!(ui.get_imv_painel_total(), 3, "esvaziou deslizando");
+    }
+    // A gaveta leva 280 ms para sair
+    let levou = fechou.elapsed();
+    assert!(
+        levou >= Duration::from_millis(270),
+        "soltou antes: {levou:?}"
+    );
+    assert!(!com_painel());
+    assert_eq!(ui.get_imv_painel_total(), 0);
+
+    // Fechar e reabrir no meio do caminho: continua valendo o reaberto
+    ui.set_imv_painel_aberto(true);
+    ate("reabrir", &|| ui.get_imv_painel_total() == 3);
+    ui.set_imv_painel_aberto(false);
+    quadro();
+    ui.set_imv_painel_aberto(true);
+    for _ in 0..120 {
+        quadro();
+    }
+    assert!(com_painel());
+    assert_eq!(ui.get_imv_painel_total(), 3);
 }

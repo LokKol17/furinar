@@ -11,6 +11,7 @@ mod biblioteca;
 mod buscador;
 mod cache_faixas;
 mod capa;
+mod capas_servidor;
 mod cofre;
 mod config;
 mod deezer;
@@ -36,6 +37,7 @@ mod ponte_playlists;
 mod rede;
 mod remotas;
 mod reproducao;
+mod saida;
 mod scrobble;
 mod servidor;
 mod sono;
@@ -78,7 +80,7 @@ use config::AppConfig;
 use lrc::{caminho_lrc, indice_letra, janela_letra, parse_lrc};
 use rand::seq::SliceRandom;
 use rodio::decoder::DecoderError;
-use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player, Source};
+use rodio::{Decoder, Player, Source};
 #[cfg(target_os = "windows")]
 use slint::winit_030::winit::platform::windows::EventLoopBuilderExtWindows;
 use slint::{ModelRc, SharedString, Timer, TimerMode, VecModel};
@@ -695,6 +697,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 #[cfg(target_os = "windows")]
                 processar_eventos_taskbar(&rx_taskbar, &mut e, &ui);
                 atualizar_progresso(&mut e, &ui);
+                verificar_saida(&mut e, &ui);
                 verificar_sono(&mut e, &ui);
                 processar_web(&mut e, &ui);
                 servidor::processar(&mut e, &ui);

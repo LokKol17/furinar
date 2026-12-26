@@ -157,6 +157,13 @@ impl Remotas {
         self.faixas.get(chave)
     }
 
+    /// Id da capa da faixa no servidor. Faixa guardada antes de o Furinar
+    /// anotar a capa: o id dela também serve no Navidrome.
+    pub fn capa(&self, chave: &str) -> Option<String> {
+        let f = self.origem(chave)?;
+        Some(f.capa.as_ref().unwrap_or(&f.id).clone())
+    }
+
     /// Os dados de uma faixa, como o resto do app os usa.
     pub fn faixa(&self, chave: &str) -> Option<TrackInfo> {
         let f = self.faixas.get(chave)?;
@@ -197,6 +204,7 @@ mod tests {
             ganho: Some(0.5),
             tamanho: 4211,
             sufixo: "opus".into(),
+            capa: None,
         }
     }
 
