@@ -35,7 +35,11 @@ video demo-player 900 janela
 # Prévia do link nas redes: 1200x630, em JPEG porque nem todas leem WebP
 # (só em inglês: o index.html aponta para uma única imagem)
 if [[ $para == *en ]]; then
-    magick "$de/immersive-cover.png" -strip -resize 1200x630^ -gravity center \
-        -extent 1200x630 -quality 88 "$para/previa.jpg"
+    foto=$(mktemp --suffix=.png)
+    chromium --headless --disable-gpu --hide-scrollbars --window-size=1200,630 \
+        --user-data-dir="$(mktemp -d)" --screenshot="$foto" \
+        "file://$(realpath "$(dirname "$0")")/cartao.html" 2>/dev/null
+    magick "$foto" -strip -quality 90 "$para/cartao.jpg"
+    rm "$foto"
 fi
 ls -la "$para"
