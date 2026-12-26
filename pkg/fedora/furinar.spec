@@ -19,7 +19,7 @@ Recommends:     /usr/bin/ffmpeg
 
 %description
 Furinar is a lightweight audio player inspired by the Hydro Archon.
-It opens in milliseconds and uses only 2-10 MB of RAM while covering
+It opens in milliseconds and uses only 12-20 MB of RAM while covering
 everything a real player needs: tags, synced lyrics, multiple libraries,
 and native system integration.
 

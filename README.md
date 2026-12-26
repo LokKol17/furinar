@@ -8,7 +8,7 @@
 
 [![Release](https://img.shields.io/github/v/release/LokKol17/furinar?style=flat-square&color=3da9d6&label=release)](https://github.com/LokKol17/furinar/releases/latest)
 ![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-3da9d6?style=flat-square)
-![RAM](https://img.shields.io/badge/RAM-~20%20MB%20playing-0b1a2b?style=flat-square)
+![RAM](https://img.shields.io/badge/RAM-12–20%20MB%20playing-0b1a2b?style=flat-square)
 ![Rust](https://img.shields.io/badge/Rust%20%2B%20Slint-c9a050?style=flat-square)
 ![License](https://img.shields.io/badge/license-BSD--3--Clause-lightgrey?style=flat-square)
 
@@ -24,7 +24,7 @@ English | [Português](README.pt-BR.md)
 
 ## Small on purpose
 
-Most desktop players ship a whole browser engine to play an MP3. Furinar is a single native binary, written in Rust: it opens in milliseconds and uses **about 12 MB of RAM idle and 20 MB while playing**, less than an idle browser tab.
+Most desktop players ship a whole browser engine to play an MP3. Furinar is a single native binary, written in Rust: it opens in milliseconds and uses **about 12 MB of RAM while playing on Windows and 20 MB on Linux**, less than an idle browser tab.
 
 It doesn't get there by leaving things out. Gapless and crossfade, synced lyrics, a fullscreen mode with a visualizer, playlists, your own music server, tag lookup and scrobbling are all here, and the heavy parts only take up memory while you use them.
 
