@@ -673,16 +673,19 @@ code {
 }
 
 .weight-label {
-  font-size: 0.8rem;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9rem;
   color: var(--text-muted);
-  font-weight: 500;
-  letter-spacing: 0.02em;
+}
+
+.weight-label strong {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .weight-bar-wrap {
-  width: 100%;
   background: var(--surface-2);
-  border: 1px solid var(--border-soft);
   border-radius: 4px;
   height: 28px;
   overflow: hidden;
@@ -690,32 +693,18 @@ code {
 
 .weight-bar {
   height: 100%;
-  border-radius: 3px;
-  display: flex;
-  align-items: center;
-  padding: 0 12px;
+  border-radius: 4px;
 }
 
+/* Larguras na proporção dos números: 20 para 200 */
 .weight-bar--furinar {
   width: 10%;
   background: var(--color-primary);
-  min-width: 60px;
 }
 
 .weight-bar--browser {
-  width: 85%;
-  background: var(--surface-2);
-}
-
-.weight-bar-value {
-  font-size: 0.72rem;
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--color-on-primary);
-}
-
-.weight-bar--browser .weight-bar-value {
-  color: var(--text-faint);
+  width: 100%;
+  background: #5F7689;
 }
 
 .weight-note {
