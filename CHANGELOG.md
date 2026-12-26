@@ -7,6 +7,8 @@ e o projeto adere ao [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.13.1] — 2026-12-26
+
 ### Alterado
 
 - As miniaturas do painel da biblioteca (lista, "a seguir" e álbuns) e do mini player mostram a capa das faixas do servidor de música, pedida a ele em tamanho pequeno. Não precisa baixar a música, e a capa fica guardada em disco. As playlists já abertas pegam as capas na próxima atualização.

@@ -60,6 +60,16 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.13.1" date="2026-12-26">
+      <description>
+        <p>Fixes for headphones and server covers:</p>
+        <ul>
+          <li>Windows: unplugging the headphones no longer freezes playback; the song pauses and Play continues from the same point</li>
+          <li>Covers of music server tracks now show in the library drawer and the mini player</li>
+          <li>The folder's background video is no longer listed as a song</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.13.0" date="2026-12-25">
       <description>
         <p>Play music from your own server, and Opus files:</p>
