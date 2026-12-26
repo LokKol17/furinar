@@ -50,6 +50,8 @@ mod web_ui;
 #[cfg(test)]
 mod captura;
 #[cfg(test)]
+mod gravacao;
+#[cfg(test)]
 mod servidor_falso;
 
 use estado::*;

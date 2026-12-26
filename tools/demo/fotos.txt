@@ -1,0 +1,58 @@
+# As fotos paradas
+lentidao 1
+tamanho 660 734 2
+tocar 0
+servidor
+espera 1.5
+foto server-playlists
+# "Rainy sunday": a aba do servidor fica nas outras fotos
+em 200 312
+clique
+espera 1.5
+aba 3
+em -50 -50
+ir 0.1417
+espera 2
+foto screenshot-player-dark
+em 430 78
+clique
+em -50 -50
+espera 1.5
+foto screenshot-lyrics
+em 430 78
+clique
+em -50 -50
+tema claro
+espera 1
+foto screenshot-player
+tema escuro
+tecla m
+tamanho 380 112 2
+espera 3
+foto furinar_miniplayer
+tecla m
+tamanho 1280 720 1.5
+tecla F11
+ir 0.1417
+espera 2.6
+em 700 340
+tecla l
+espera 1.4
+foto furinar_immersive_library
+em @albuns 36
+clique
+em 700 340
+espera 1.6
+foto immersive-albums
+tecla l
+tecla h
+em -50 -50
+ir 0.1417
+espera 5
+foto furinar_immersive_lyrics-focus
+tecla h
+tocar 3
+ir 0.2
+em 700 340
+espera 2.5
+foto immersive-cover

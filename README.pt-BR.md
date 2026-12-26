@@ -1,37 +1,111 @@
 <div align="center">
 
-<img src="ui/assets/furinar_icon.png" width="128" height="128" alt="Furinar" />
+<img src="ui/assets/furinar_icon.png" width="112" alt="" />
 
 # Furinar
 
 **Um player de áudio leve, rápido e bonito — inspirado na Hydro Archon.**
 
+[![Release](https://img.shields.io/github/v/release/LokKol17/furinar?style=flat-square&color=3da9d6&label=vers%C3%A3o)](https://github.com/LokKol17/furinar/releases/latest)
 ![Plataformas](https://img.shields.io/badge/plataforma-Windows%20%7C%20Linux-3da9d6?style=flat-square)
-![Rust](https://img.shields.io/badge/feito%20com-Rust-c9a050?style=flat-square)
-![RAM](https://img.shields.io/badge/RAM-~20MB%20tocando-0b1a2b?style=flat-square)
-![Licença](https://img.shields.io/badge/licença-BSD--3--Clause-lightgrey?style=flat-square)
+![RAM](https://img.shields.io/badge/RAM-~20%20MB%20tocando-0b1a2b?style=flat-square)
+![Rust](https://img.shields.io/badge/Rust%20%2B%20Slint-c9a050?style=flat-square)
+![Licença](https://img.shields.io/badge/licen%C3%A7a-BSD--3--Clause-lightgrey?style=flat-square)
 
-[🇺🇸 English](README.md) | 🇧🇷 Português
+**[⬇ Instalador para Windows](https://github.com/LokKol17/furinar/releases/latest/download/furinar-windows-x86_64-setup.exe)** &nbsp;·&nbsp; **[⬇ Linux](https://github.com/LokKol17/furinar/releases/latest/download/furinar-linux-x86_64.tar.gz)** &nbsp;·&nbsp; [Como instalar](#-instalação) &nbsp;·&nbsp; [Site](https://lokkol17.github.io/furinar/)
 
-</div>
+[English](README.md) | Português
 
----
+<br>
 
-<div align="center">
-
-![Furinar - player principal](docs/screenshot-player.png)
+<img src="docs/pt-br/demo-immersive.webp" width="100%" alt="Furinar em tela cheia: a letra se preenche palavra por palavra sobre um mar animado, o espectro acompanha a música e o painel da biblioteca abre à direita" />
 
 </div>
 
-## Por que Furinar?
+## Pequeno de propósito
 
-A maioria dos players de música para desktop carrega um navegador inteiro por baixo do capô só para tocar um MP3. O Furinar faz o contrário: é um binário nativo em Rust que abre em milissegundos e usa **cerca de 12 MB de RAM parado e 20 MB tocando** — menos que uma aba de navegador parada.
+A maioria dos players de desktop carrega um navegador inteiro para tocar um MP3. O Furinar é um único binário nativo, escrito em Rust: abre em milissegundos e usa **cerca de 12 MB de RAM parado e 20 MB tocando**, menos que uma aba de navegador ociosa.
 
-E não é minimalista à custa de recursos: tem gapless e crossfade, ReplayGain, letras sincronizadas (até estilo karaokê), um modo tela cheia com fundos animados e visualizador, identificação de faixas pela web e scrobble. O que é pesado só existe enquanto está em uso: sair da tela cheia ou terminar uma busca na web devolve a memória.
+E não é por deixar coisas de fora. Gapless e crossfade, letra sincronizada, modo tela cheia com visualizador, playlists, o seu próprio servidor de música, busca de tags e scrobble estão todos aqui, e as partes pesadas só ocupam memória enquanto você usa.
 
-A paleta — azul-marinho, ciano e dourado (ou azul-bebê e branco pérola no tema claro) — é uma homenagem à **Furina**, de *Genshin Impact*. Projeto de fã, sem relação oficial com a HoYoverse.
+O azul-marinho, o ciano e o dourado são uma homenagem à **Furina**, de *Genshin Impact*. O Furinar é um projeto de fã, sem vínculo com a HoYoverse.
 
-## ✨ Funcionalidades
+## Destaques
+
+<table>
+<tr>
+<td width="46%"><img src="docs/pt-br/demo-player.webp" alt="Escolhendo uma faixa, marcando como favorita, abrindo a letra e trocando para o tema claro" /></td>
+<td>
+
+### Uma janela, tudo à mão
+
+Suas pastas, favoritas, mais tocadas e playlists são **abas**, e trocar de aba nunca interrompe a música.
+
+- Busca que ignora acentos e maiúsculas
+- Ordem por aba, e filtro de áudio ou vídeo
+- **Sempre gapless**, com crossfade opcional e volume igualado (ReplayGain e R128)
+- Temas claro e escuro, em português e inglês
+- MP3, FLAC, Opus, OGG, M4A, WAV e até vídeos como faixas
+
+</td>
+</tr>
+</table>
+
+### Tela cheia, com a letra cantando junto
+
+Aperte `F11`. A cor de destaque vem da capa, o fundo pode ser imagem, GIF ou vídeo, e a letra se preenche **linha por linha, ou palavra por palavra** quando o arquivo traz os tempos. Sem `.lrc`? O Furinar busca a letra no [LRCLIB](https://lrclib.net).
+
+<table>
+<tr>
+<td width="50%"><img src="docs/pt-br/furinar_immersive_library.png" alt="Painel da biblioteca aberto sobre o player em tela cheia" /></td>
+<td width="50%"><img src="docs/pt-br/immersive-albums.png" alt="Grade de álbuns no painel" /></td>
+</tr>
+<tr>
+<td align="center">Painel da biblioteca (<code>L</code>), com busca e fila</td>
+<td align="center">Grade de álbuns: clique em um para tocar</td>
+</tr>
+<tr>
+<td><img src="docs/pt-br/furinar_immersive_lyrics-focus.png" alt="Só a letra sobre o fundo" /></td>
+<td><img src="docs/pt-br/immersive-cover.png" alt="Uma faixa sem fundo personalizado, sobre a própria capa desfocada" /></td>
+</tr>
+<tr>
+<td align="center">Só a letra (<code>H</code>)</td>
+<td align="center">Sem fundo? A capa desfocada assume</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td>
+
+### Seu servidor de música também
+
+Conecte ao **Navidrome**, ao Gonic ou a qualquer servidor com a API Subsonic, e as playlists dele abrem como abas ao lado das suas pastas.
+
+- As faixas vêm no formato original, e a próxima é baixada antes da hora, então não há pausa
+- O que você já tocou fica no disco (até 2 GB, ajustável) e **toca sem rede**
+- Sua senha nunca é guardada: só um token, no cofre de senhas do sistema
+
+</td>
+<td width="46%"><img src="docs/pt-br/server-playlists.png" alt="Escolhendo uma playlist do servidor de música" /></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="46%"><img src="docs/pt-br/furinar_miniplayer.png" alt="Mini player: capa, título e controles" /></td>
+<td>
+
+### E não atrapalha
+
+`M` encolhe a janela em um **mini player**. As teclas de mídia, a central de ações do Windows e os controles de mídia do Linux funcionam como esperado, o Discord pode mostrar o que você está ouvindo, e o que você toca vai para o **Last.fm** e o **ListenBrainz**, inclusive o que tocou sem internet.
+
+</td>
+</tr>
+</table>
+
+<details>
+<summary><b>Todos os recursos, em detalhe</b></summary>
 
 ### Reprodução
 - MP3, WAV, FLAC, OGG/Vorbis, Opus e M4A (Opus com mais de dois canais precisa do `ffmpeg`)
@@ -58,12 +132,6 @@ A paleta — azul-marinho, ciano e dourado (ou azul-bebê e branco pérola no te
 - **Estilo karaokê** na tela cheia: a linha atual enche no ritmo do canto (palavra por palavra com LRC estendido, `<mm:ss.xx>`)
 - Download do [LRCLIB](https://lrclib.net) para faixas sem letra (ligado por padrão; dá para desligar)
 
-<div align="center">
-
-![Furinar - letras sincronizadas](docs/screenshot-lyrics.png)
-
-</div>
-
 ### Modo imersivo (tela cheia)
 Botão de tela cheia, `F11` ou `furinar --imersivo`.
 - Capa, artista, álbum, ano e detalhes técnicos, com a **cor de destaque tirada da capa**
@@ -73,23 +141,6 @@ Botão de tela cheia, `F11` ou `furinar --imersivo`.
 - Aviso "a seguir" nos últimos 10 s, modo só letra (`H`), relógio e configurações sem sair da tela cheia
 - Os controles somem quando o mouse para; capa e visualizador descem para o pé da tela
 
-<div align="center">
-
-![Furinar - modo imersivo](docs/furinar_immersive_demo.gif)
-
-<table>
-  <tr>
-    <td align="center"><b>Painel da biblioteca</b></td>
-    <td align="center"><b>Só letra (H)</b></td>
-  </tr>
-  <tr>
-    <td><img src="docs/furinar_immersive_library.png" alt="Furinar - Painel da biblioteca"></td>
-    <td><img src="docs/furinar_immersive_lyrics-focus.png" alt="Furinar - Só letra (H)"></td>
-  </tr>
-</table>
-
-</div>
-
 ### Metadados da web
 Tela de informações da faixa (`I`):
 - Identifica a faixa no [MusicBrainz](https://musicbrainz.org) pelo nome — ou **pelo som**, com o [AcoustID](https://acoustid.org) (a versão oficial já vem com uma chave; dá para usar a sua)
@@ -98,12 +149,6 @@ Tela de informações da faixa (`I`):
 - Baixa a capa do [Cover Art Archive](https://coverartarchive.org) quando a faixa e a pasta não têm uma
 - **Indexa a aba inteira**: o que tem 90% de confiança ou mais entra sozinho, o resto fica para você revisar
 - As correções ficam no Furinar. Só vão para as tags dos arquivos se você marcar "Também salvar no arquivo", e "Restaurar original" desfaz
-
-<div align="center">
-
-![Furinar - identificando a faixa e buscando a letra](docs/furinar_immersive_fetch-tags-and-lyrics.png)
-
-</div>
 
 ### Integrações
 - **Discord**: "Ouvindo …" no seu perfil, com capa e barra de progresso
@@ -117,45 +162,12 @@ Tela de informações da faixa (`I`):
 - Dicas nos botões com a tecla de atalho, e avisos rápidos do que acabou de acontecer
 - Barra de título própria, sem moldura nativa (arrastar, Aero Snap)
 
-<div align="center">
-
-![Furinar - mini player](docs/furinar_miniplayer.png)
-
-</div>
-
-
-<div align="center">
-  <table>
-    <tr>
-      <td align="center"><b>Tema claro</b></td>
-      <td align="center"><b>Tema escuro</b></td>
-    </tr>
-    <tr>
-      <td><img src="docs/screenshot-player.png" alt="Furinar - tema claro"></td>
-      <td><img src="docs/screenshot-player-dark.png" alt="Furinar - tema escuro"></td>
-    </tr>
-  </table>
-</div>
-
-## ⌨️ Atalhos
-
-| Tecla | Ação |
-|---|---|
-| `Espaço` | Tocar / pausar |
-| `←` `→` | Voltar / avançar 5 s |
-| `↑` `↓` `Enter` | Navegar na lista e tocar a faixa selecionada |
-| `F` | Favoritar a faixa atual |
-| `I` | Informações da faixa (busca na web) |
-| `M` | Mini player |
-| `F11` | Modo imersivo |
-| `Esc` | Fecha o que estiver aberto; no imersivo, em camadas até sair |
-| `L` / `/` | Imersivo: painel da biblioteca / busca |
-| `H` | Imersivo: só a letra |
-| `V` | Imersivo, faixa de vídeo: só o vídeo (sem texto, controles nem escurecer) |
+</details>
 
 ## 🚀 Instalação
 
 ### Windows
+
 1. Baixe o `furinar-windows-x86_64-setup.exe` na página de [Releases](https://github.com/LokKol17/furinar/releases) e execute. Ele instala só para o seu usuário (sem pedir administrador), coloca o Furinar no menu Iniciar e no **Abrir com** de arquivos de áudio e vídeo, e aparece em **Configurações → Aplicativos** para desinstalar. Marque **Baixar o FFmpeg** (~115 MB) se quiser MKV/WebM/AVI e o vídeo no modo imersivo.
 2. Abra o Furinar: na primeira vez ele já mostra a sua pasta **Músicas** (com as subpastas). **Abrir pasta** adiciona outras.
 3. O Furinar lembra tudo da próxima vez, e avisa quando sai versão nova (a atualização é um clique).
@@ -169,6 +181,9 @@ As configurações ficam em `%APPDATA%\Furinar`. Prefere não instalar? Baixe o 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/LokKol17/furinar/master/pkg/install.sh | bash
 ```
+
+<details>
+<summary>Pelo código-fonte, pacotes nativos e dependências</summary>
 
 **A partir do código-fonte:**
 
@@ -196,16 +211,26 @@ cd dist/furinar-*/
 | Fedora | `sudo dnf install alsa-lib gtk3` | `ffmpeg` |
 | Arch/Manjaro | `sudo pacman -S alsa-lib gtk3` | `ffmpeg` |
 
-## ⚙️ Configuração
+</details>
 
-Quase tudo se ajusta pela própria interface (ícone de engrenagem, no modo normal e na tela cheia).
+## ⌨️ Atalhos
 
-### Fundos da tela cheia
-- **Por pasta:** coloque `background.*` ou `furinar-bg.*` na pasta da música (ou na raiz da aba). Vários — `background-1.png`, `background-2.gif` — entram em rodízio.
-- **Globais:** escolha um ou vários arquivos nas configurações.
-- Formatos: png, jpg, bmp, gif, webp; vídeo (mp4, webm, mkv, mov, avi) precisa do `ffmpeg` no PATH. Pixel art pequena é ampliada sem borrar.
+| Tecla | Ação |
+|---|---|
+| `Espaço` | Tocar / pausar |
+| `←` `→` | Voltar / avançar 5 s |
+| `↑` `↓` `Enter` | Navegar na lista e tocar a faixa selecionada |
+| `F` | Favoritar a faixa atual |
+| `I` | Informações da faixa (busca na web) |
+| `M` | Mini player |
+| `F11` | Modo imersivo |
+| `Esc` | Fecha o que estiver aberto; no imersivo, em camadas até sair |
+| `L` / `/` | Imersivo: painel da biblioteca / busca |
+| `H` | Imersivo: só a letra |
+| `V` | Imersivo, faixa de vídeo: só o vídeo (sem texto, controles nem escurecer) |
 
-### Serviços online
+## 🔒 O que vai para a internet
+
 Tudo pode ser desligado; só a busca de letras já vem ligada em instalações novas:
 
 | Serviço | Para quê | O que é enviado | Quando |
@@ -221,7 +246,22 @@ Tudo pode ser desligado; só a busca de letras já vem ligada em instalações n
 
 Para o **Last.fm**: crie uma "API account" em [last.fm/api/account/create](https://www.last.fm/api/account/create), cole a chave e o segredo nas configurações, clique em **Conectar Last.fm**, autorize no navegador e clique em **Concluir conexão**. Para o **ListenBrainz**, basta o token de [listenbrainz.org/settings](https://listenbrainz.org/settings/).
 
-### Arquivos
+## ⚙️ Configuração
+
+Quase tudo se ajusta no próprio app (ícone de engrenagem, no modo normal e na tela cheia).
+
+<details>
+<summary>Fundos da tela cheia</summary>
+
+- **Por pasta:** coloque `background.*` ou `furinar-bg.*` na pasta da música (ou na raiz da aba). Vários — `background-1.png`, `background-2.gif` — entram em rodízio.
+- **Globais:** escolha um ou vários arquivos nas configurações.
+- Formatos: png, jpg, bmp, gif, webp; vídeo (mp4, webm, mkv, mov, avi) precisa do `ffmpeg` no PATH. Pixel art pequena é ampliada sem borrar.
+
+</details>
+
+<details>
+<summary>Onde o Furinar guarda os arquivos</summary>
+
 Ficam em `~/.config/furinar/` no Linux e em `%APPDATA%\Furinar` no Windows (ou ao lado do `.exe` no modo portátil):
 
 | Arquivo | Conteúdo |
@@ -236,6 +276,8 @@ Ficam em `~/.config/furinar/` no Linux e em `%APPDATA%\Furinar` no Windows (ou a
 Caches (podem ser apagados à vontade) em `~/.cache/furinar/` ou `%LOCALAPPDATA%\furinar\`: miniaturas de capa (até 64 MB), capas e letras baixadas, e as faixas do servidor de música (até 2 GB, ajustável).
 
 O token do ListenBrainz e o segredo do Last.fm ficam em texto puro no `furinar_config.json` — trate o arquivo como pessoal. A senha do servidor de música não é guardada: só um token, no cofre de senhas do sistema. Num servidor sem HTTPS, o token passa aberto pela rede.
+
+</details>
 
 ## 🛠️ Para desenvolvedores
 

@@ -83,7 +83,7 @@
       'showcase.cap4': 'Immersive Mode (F11)',
       'showcase.cap5': 'Library Drawer (L)',
       'showcase.cap6': 'Lyrics Only (H)',
-      'showcase.cap7': 'Tags & Lyrics from the Web (I)',
+      'showcase.cap7': 'Album Grid (L)',
       'showcase.cap8': 'Mini Player (M)',
 
       'native.label': 'Native',
@@ -233,7 +233,7 @@
       'showcase.cap4': 'Modo Imersivo (F11)',
       'showcase.cap5': 'Painel da Biblioteca (L)',
       'showcase.cap6': 'Só Letra (H)',
-      'showcase.cap7': 'Tags e Letras da Web (I)',
+      'showcase.cap7': 'Grade de álbuns (L)',
       'showcase.cap8': 'Mini Player (M)',
 
       'native.label': 'Nativo',

@@ -1,0 +1,28 @@
+# Vídeo da tela cheia: letra, painel, grade de álbuns, outro álbum
+lentidao @lentidao
+tamanho 1280 720 1
+tocar 0
+tecla F11
+espera 4
+ir 0.1417
+espera 0.4
+gravar demo-immersive
+espera 5.4
+em 900 420
+ponteiro sim
+mover 1234 36 0.8
+clique
+espera 0.8
+mover @albuns 36 0.5
+clique
+espera 0.9
+mover 873 438 0.7
+espera 0.2
+clique
+espera 1.3
+mover 1244 36 0.7
+clique
+mover 900 420 0.6
+ponteiro nao
+espera 4.6
+parar

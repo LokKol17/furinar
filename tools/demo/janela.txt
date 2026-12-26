@@ -1,0 +1,39 @@
+# Vídeo do modo normal: favoritar, trocar de faixa, letra, tema claro
+lentidao 0
+tamanho 660 734 1.5
+servidor
+espera 1.5
+em 200 312
+clique
+espera 1.5
+aba 3
+tocar 0
+ir 0.1417
+em 330 560
+espera 1
+ponteiro sim
+gravar demo-player
+espera 0.8
+mover 619 423 0.8
+espera 0.3
+clique
+espera 1
+mover 230 303 0.7
+clique
+espera 1.2
+mover 430 78 0.7
+clique
+espera 3.4
+clique
+espera 0.5
+mover 622 78 0.5
+clique
+espera 0.6
+mover 446 144 0.6
+clique
+espera 0.8
+mover 504 61 0.4
+clique
+mover 330 560 0.7
+espera 1.4
+parar
