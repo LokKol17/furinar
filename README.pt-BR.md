@@ -12,7 +12,7 @@
 ![Rust](https://img.shields.io/badge/Rust%20%2B%20Slint-c9a050?style=flat-square)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-BSD--3--Clause-lightgrey?style=flat-square)
 
-**[⬇ Instalador para Windows](https://github.com/LokKol17/furinar/releases/latest/download/furinar-windows-x86_64-setup.exe)** &nbsp;·&nbsp; **[⬇ Linux](https://github.com/LokKol17/furinar/releases/latest/download/furinar-linux-x86_64.tar.gz)** &nbsp;·&nbsp; [Como instalar](#-instalação) &nbsp;·&nbsp; [Site](https://lokkol17.github.io/furinar/)
+**[⬇ Instalador para Windows](https://github.com/LokKol17/furinar/releases/latest/download/furinar-windows-x86_64-setup.exe)** &nbsp;·&nbsp; **[⬇ Linux](https://github.com/LokKol17/furinar/releases/latest/download/furinar-linux-x86_64.tar.gz)** &nbsp;·&nbsp; **[⬇ Android](https://github.com/LokKol17/furinar-mobile/blob/master/README.pt-BR.md)** &nbsp;·&nbsp; [Como instalar](#-instalação) &nbsp;·&nbsp; [Site](https://lokkol17.github.io/furinar/)
 
 [English](README.md) | Português
 
@@ -101,6 +101,19 @@ Conecte ao **Navidrome**, ao Gonic ou a qualquer servidor com a API Subsonic, e 
 `M` encolhe a janela em um **mini player**. As teclas de mídia, a central de ações do Windows e os controles de mídia do Linux funcionam como esperado, o Discord pode mostrar o que você está ouvindo, e o que você toca vai para o **Last.fm** e o **ListenBrainz**, inclusive o que tocou sem internet.
 
 </td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td>
+
+### No celular também
+
+O **[Furinar para Android](https://github.com/LokKol17/furinar-mobile/blob/master/README.pt-BR.md)** toca as músicas do celular e as do mesmo servidor de música. Letra sincronizada, videoclipes e downloads para ouvir sem internet, nas cores da capa. Gratuito, sem anúncios e sem conta. Ainda é uma prévia.
+
+</td>
+<td width="20%"><a href="https://github.com/LokKol17/furinar-mobile/blob/master/README.pt-BR.md"><img src="https://raw.githubusercontent.com/LokKol17/furinar-mobile/master/docs/imagens/pt/player.webp" alt="O Furinar no Android: a capa refletida na água, e uma barra de progresso com o desenho do volume da música" /></a></td>
 </tr>
 </table>
 

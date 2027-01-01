@@ -12,7 +12,7 @@
 ![Rust](https://img.shields.io/badge/Rust%20%2B%20Slint-c9a050?style=flat-square)
 ![License](https://img.shields.io/badge/license-BSD--3--Clause-lightgrey?style=flat-square)
 
-**[⬇ Windows installer](https://github.com/LokKol17/furinar/releases/latest/download/furinar-windows-x86_64-setup.exe)** &nbsp;·&nbsp; **[⬇ Linux](https://github.com/LokKol17/furinar/releases/latest/download/furinar-linux-x86_64.tar.gz)** &nbsp;·&nbsp; [Install guide](#-install) &nbsp;·&nbsp; [Website](https://lokkol17.github.io/furinar/)
+**[⬇ Windows installer](https://github.com/LokKol17/furinar/releases/latest/download/furinar-windows-x86_64-setup.exe)** &nbsp;·&nbsp; **[⬇ Linux](https://github.com/LokKol17/furinar/releases/latest/download/furinar-linux-x86_64.tar.gz)** &nbsp;·&nbsp; **[⬇ Android](https://github.com/LokKol17/furinar-mobile)** &nbsp;·&nbsp; [Install guide](#-install) &nbsp;·&nbsp; [Website](https://lokkol17.github.io/furinar/)
 
 English | [Português](README.pt-BR.md)
 
@@ -101,6 +101,19 @@ Connect to **Navidrome**, Gonic or any server with the Subsonic API, and its pla
 `M` shrinks the window into a **mini player**. Media keys, the Windows action center and the Linux media controls work as you'd expect, Discord can show what you're listening to, and plays go to **Last.fm** and **ListenBrainz**, even the ones from when you were offline.
 
 </td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td>
+
+### On your phone, too
+
+**[Furinar for Android](https://github.com/LokKol17/furinar-mobile)** plays the songs on your phone and the ones on the same music server. Synced lyrics, music videos and offline downloads, in the colors of the cover. Free, with no ads and no account. It's still a preview.
+
+</td>
+<td width="20%"><a href="https://github.com/LokKol17/furinar-mobile"><img src="https://raw.githubusercontent.com/LokKol17/furinar-mobile/master/docs/imagens/en/player.webp" alt="Furinar on Android: the cover reflected in water, and a progress bar shaped by the loudness of the song" /></a></td>
 </tr>
 </table>
 
