@@ -1084,6 +1084,202 @@ code {
 }
 
 /* ============================================================
+   ANDROID: a seção na página principal e a página só dele
+   ============================================================ */
+/* A classe "android" entra no <html> antes de desenhar, pelo navegador de quem visita */
+html:not(.android) .so-android,
+html.android .fora-android {
+  display: none;
+}
+
+/* Em destaque, o download de quem está vendo */
+html.android .dl-card--android .dl-btn {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+html.android #dl-windows-btn {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.hero-celular {
+  display: inline-block;
+  margin-top: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.secao-celular,
+.hero-android {
+  position: relative;
+  overflow: hidden;
+}
+
+.secao-celular .bloco,
+.hero-android .bloco {
+  position: relative;
+}
+
+/* A Maré, a barra de progresso do app, passa por trás do celular */
+.mare {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 190px;
+  /* A água some aos poucos, sem um corte no fim da seção */
+  -webkit-mask-image: linear-gradient(#000 35%, transparent);
+  mask-image: linear-gradient(#000 35%, transparent);
+}
+
+.hero-android .mare {
+  height: 150px;
+}
+
+.hero-android .bloco-texto {
+  padding-bottom: 120px;
+}
+
+.mare-agua {
+  fill: #08111D;
+}
+
+.mare-linha {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.secao-celular {
+  padding: 72px 0 40px;
+}
+
+.celular-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.bloco-imagem--aparelho {
+  width: 264px;
+  justify-self: center;
+}
+
+.aparelho video,
+img.aparelho {
+  border-radius: 28px;
+  border: 5px solid #02060D;
+  outline: 1px solid var(--border);
+}
+
+.hero-android {
+  padding: 96px 0 24px;
+}
+
+.hero-android .hero-icon {
+  margin: 0 0 14px -8px;
+}
+
+.hero-android .hero-subtitle {
+  max-width: 470px;
+  margin: 20px 0 26px;
+}
+
+.hero-nota {
+  margin-top: 18px;
+  max-width: 470px;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.telas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 48px;
+}
+
+.tela img {
+  width: 232px;
+  margin-bottom: 28px;
+}
+
+.tela-titulo {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  margin-bottom: 10px;
+}
+
+.privado .section-body {
+  max-width: 680px;
+}
+
+.link-no-texto {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.passos {
+  list-style: decimal;
+  padding: 16px 0 0 20px;
+  color: var(--text-muted);
+}
+
+.passos li {
+  padding-left: 6px;
+  margin-bottom: 12px;
+}
+
+.passos li::marker {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.passos code {
+  font-size: 0.85em;
+  color: var(--text);
+}
+
+.install-details .passos {
+  font-size: 0.9rem;
+}
+
+.instalar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 48px 72px;
+}
+
+.instalar .passos {
+  max-width: 560px;
+  padding-top: 4px;
+  margin-bottom: 24px;
+}
+
+.instalar-qr {
+  width: 200px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.qr {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-lg);
+  margin-bottom: 14px;
+}
+
+/* ============================================================
    TELAS MENORES
    ============================================================ */
 @media (max-width: 960px) {
@@ -1116,6 +1312,23 @@ code {
 
   .bloco-imagem--janela {
     justify-self: start;
+  }
+
+  .telas {
+    gap: 28px;
+  }
+
+  .tela img {
+    width: 100%;
+    max-width: 232px;
+  }
+
+  .hero-android .bloco-texto {
+    padding-bottom: 0;
+  }
+
+  html.android .dl-card--android {
+    order: -1;
   }
 
   .tambem-lista {
@@ -1208,6 +1421,41 @@ code {
   .mosaico {
     grid-template-columns: 1fr 1fr;
     gap: 8px;
+  }
+
+  .secao-celular {
+    padding: 56px 0 24px;
+  }
+
+  .celular-ctas .btn {
+    flex: 1 1 100%;
+  }
+
+  .hero-android {
+    padding-top: 84px;
+  }
+
+  .telas {
+    grid-template-columns: 1fr;
+    gap: 56px;
+  }
+
+  .tela img {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .instalar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .instalar .btn {
+    width: 100%;
+  }
+
+  .instalar-qr {
+    align-self: center;
   }
 
   .mosaico img:first-child {

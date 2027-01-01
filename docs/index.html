@@ -7,7 +7,7 @@
 
   <title>Furinar — A light, fast music player</title>
   <meta name="description"
-    content="Furinar is a lightweight, native desktop music player built with Rust. About 12 MB of RAM while playing on Windows, 20 MB on Linux. Local folders, Subsonic servers, karaoke lyrics and a fullscreen mode.">
+    content="Furinar is a light, free music player for Windows, Linux and Android. Plays your own files and your Navidrome or Subsonic server, with synced lyrics. On the desktop, 12 to 20 MB of RAM.">
   <meta name="author" content="LokKol17">
   <meta name="theme-color" content="#0B1624">
   <link rel="canonical" href="https://lokkol17.github.io/furinar/">
@@ -15,7 +15,7 @@
   <!-- O endereço da imagem precisa ser completo: as redes não resolvem caminho relativo -->
   <meta property="og:title" content="Furinar — A light, fast music player">
   <meta property="og:description"
-    content="A native desktop music player that opens in milliseconds and uses 12 to 20 MB of RAM while playing. Windows and Linux.">
+    content="A free, native music player for Windows, Linux and Android. Your files, your server, synced lyrics, no ads.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://lokkol17.github.io/furinar/">
   <meta property="og:image" content="https://lokkol17.github.io/furinar/site/en/cartao.jpg">
@@ -33,6 +33,8 @@
     rel="stylesheet">
 
   <link rel="stylesheet" href="styles.css">
+  <!-- Antes de desenhar a página, para os botões não trocarem de lugar à vista -->
+  <script>if (/Android/i.test(navigator.userAgent)) document.documentElement.className = 'android';</script>
 </head>
 
 <body>
@@ -47,6 +49,7 @@
       <div class="nav-links">
         <a href="#whats-new" data-i18n="nav.news">What's new</a>
         <a href="#features" data-i18n="nav.features">Features</a>
+        <a href="android/">Android</a>
         <a href="#download" data-i18n="nav.download">Download</a>
         <a href="https://github.com/LokKol17/furinar" target="_blank" rel="noopener noreferrer" class="nav-github">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -71,6 +74,7 @@
     <div class="mobile-menu" id="mobile-menu">
       <a href="#whats-new" data-i18n="nav.news">What's new</a>
       <a href="#features" data-i18n="nav.features">Features</a>
+      <a href="android/">Android</a>
       <a href="#download" data-i18n="nav.download">Download</a>
       <a href="https://github.com/LokKol17/furinar" target="_blank" rel="noopener noreferrer">GitHub</a>
       <div class="mobile-lang-wrap">
@@ -92,10 +96,10 @@
           <h1 class="hero-title" data-i18n="hero.title">Your music.<br><em>Nothing else.</em></h1>
         </div>
         <div class="hero-acao">
-          <p class="hero-subtitle" data-i18n="hero.subtitle">A native music player for Windows and Linux. It opens in milliseconds and stays out of your way.</p>
+          <p class="hero-subtitle" data-i18n="hero.subtitle">A native music player for Windows, Linux and Android. It opens fast and stays out of your way.</p>
           <div class="hero-ctas">
             <a href="https://github.com/LokKol17/furinar/releases/latest/download/furinar-windows-x86_64-setup.exe"
-              class="btn btn-primary">
+              class="btn btn-primary fora-android">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -104,8 +108,13 @@
           </svg>
               <span data-i18n="hero.download_win">Download for Windows</span>
             </a>
-            <a href="#download" class="btn btn-ghost" data-i18n="hero.download_linux">Get it for Linux</a>
+            <a href="#download" class="btn btn-ghost fora-android" data-i18n="hero.download_linux">Get it for Linux</a>
+            <a href="https://github.com/LokKol17/furinar-mobile/releases" class="btn btn-primary so-android" data-apk><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+              <span data-i18n="hero.download_android">Download for Android</span>
+            </a>
+            <a href="#download" class="btn btn-ghost so-android" data-i18n="hero.download_outros">For Windows and Linux</a>
           </div>
+          <a href="android/" class="text-link hero-celular fora-android" data-i18n="hero.tambem_android">It's on Android too</a>
         </div>
       </div>
       <figure class="hero-demo">
@@ -126,6 +135,35 @@
   </header>
 
   <main>
+    <!-- ===== CELULAR ===== -->
+    <section id="android" class="secao secao-celular" aria-labelledby="android-heading">
+      <svg class="mare" viewBox="0 0 1280 220" preserveAspectRatio="none" aria-hidden="true"><path class="mare-agua" d="M0 26C90 6 170 44 270 26S450 2 560 24 760 46 870 24 1090 8 1280 28V220H0Z" /><path class="mare-linha" d="M0 26C90 6 170 44 270 26S450 2 560 24 760 46 870 24 1090 8 1280 28" /></svg>
+      <div class="container bloco">
+        <div class="bloco-texto">
+          <h2 id="android-heading" class="section-title" data-i18n="and.title">On your phone, too</h2>
+          <p class="section-body" data-i18n="and.p1">One tap shuffles your whole library, and the app takes its colors from the cover that's playing.</p>
+          <p class="section-body" data-i18n="and.p2">It plays the songs on your phone and the ones on your Navidrome server, with lyrics that fill as they're sung.</p>
+          <p class="section-body" data-i18n="and.p3">Free, about 3 MB, with no ads and no account.</p>
+          <div class="celular-ctas">
+            <a href="https://github.com/LokKol17/furinar-mobile/releases" class="btn btn-primary so-android" data-apk><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+              <span data-i18n="hero.download_android">Download for Android</span>
+            </a>
+            <a href="android/" class="btn btn-secondary" data-i18n="and.ver">See Furinar for Android</a>
+          </div>
+        </div>
+        <div class="bloco-imagem bloco-imagem--aparelho">
+          <div class="midia aparelho">
+            <video src="site/en/celular.mp4" poster="site/en/celular.webp" width="396" height="880" muted loop playsinline
+              controls preload="none" aria-label="Furinar on a phone: a playlist, three covers that change the colors of the app, and lyrics filling as they are sung" data-i18n-rotulo="alt.celular"></video>
+            <button type="button" class="midia-botao" hidden aria-label="Pause the demo">
+              <svg class="icone-pausa" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" /></svg>
+              <svg class="icone-tocar" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ===== NOVIDADES ===== -->
     <section id="whats-new" class="secao secao-novidades" aria-labelledby="news-heading">
       <div class="container bloco">
@@ -291,7 +329,32 @@
               <span data-i18n="download.btn_linux">Download .tar.gz</span>
             </a>
           </div>
+
+          <!-- Android -->
+          <div class="dl-card dl-card--android" role="listitem">
+            <div class="dl-card-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.87 3.23A11.4 11.4 0 0 0 12 8.1c-1.74 0-3.4.38-4.91 1.05L5.22 5.92a.38.38 0 1 0-.66.38L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z" /></svg></div>
+            <div class="dl-card-info">
+              <h3 class="dl-card-title">Android</h3>
+              <code class="dl-card-file">furinar-android.apk</code>
+              <p class="dl-card-note" data-i18n="download.android_note">Android 8.0 or newer, 3 MB</p>
+              <a href="android/" class="text-link dl-card-alt" data-i18n="download.android_ver">See what it does</a>
+            </div>
+            <a href="https://github.com/LokKol17/furinar-mobile/releases" class="btn btn-secondary dl-btn" id="dl-android-btn" data-apk><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+              <span data-i18n="download.btn_android">Download APK</span>
+            </a>
+          </div>
         </div>
+
+        <details class="install-details" id="android-install-details">
+          <summary data-i18n="download.android_passos">How to install on Android</summary>
+          <div class="install-methods">
+            <ol class="passos">
+              <li data-i18n="and.passo1">On your phone, download <code>furinar-android.apk</code>.</li>
+              <li data-i18n="and.passo2">Open the file. Android asks you to allow your browser to install apps, which is normal for apps from outside the Play Store.</li>
+              <li data-i18n="and.passo3">Open Furinar and allow access to your music. That's it.</li>
+            </ol>
+          </div>
+        </details>
 
         <!-- Linux install methods with copy button -->
         <details class="install-details" id="linux-install-details">
@@ -386,6 +449,7 @@
               data-i18n="links.releases">Releases</a>
             <a href="https://github.com/LokKol17/furinar#readme" target="_blank"
               rel="noopener noreferrer" data-i18n="links.docs">Documentation</a>
+            <a href="android/">Android</a>
             <a href="https://github.com/LokKol17/furinar/blob/master/LICENSE" target="_blank" rel="noopener noreferrer"
               data-i18n="links.license">License</a>
           </nav>
